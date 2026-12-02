@@ -1178,12 +1178,11 @@ startup
 
     Func<TimeSpan> GameTime = () =>
     {
-        ulong tickDelta = current.physicsTicks - old.physicsTicks;
-
+        if (current.physicsTicks >= old.physicsTicks)
+            IgtValue += current.physicsTicks - old.physicsTicks;
         // While rewinding, the scaled tick delta is used so that time doesn't run backwards
-        if (tickDelta < 0) tickDelta = current.scaledTicks - old.scaledTicks;
-
-        if (tickDelta > 0) IgtValue += tickDelta;
+        else if (current.scaledTicks >= old.scaledTicks)
+            IgtValue += current.scaledTicks - old.scaledTicks;
 
         return TimeSpan.FromSeconds(IgtValue * current.tickMul);
     };

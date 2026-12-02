@@ -1541,9 +1541,10 @@ startup
         case SoT:
             return null;
         case WW:
-            ulong tickDelta = current.physicsTicks - old.physicsTicks;
-            if (tickDelta < 0) tickDelta = current.scaledTicks - old.scaledTicks;
-            if (tickDelta > 0) WWIgtValue += tickDelta;
+            if (current.physicsTicks >= old.physicsTicks)
+                WWIgtValue += current.physicsTicks - old.physicsTicks;
+            else if (current.scaledTicks >= old.scaledTicks)
+                WWIgtValue += current.scaledTicks - old.scaledTicks;
             return GameTimeAtCurrentRunStart + TimeSpan.FromSeconds(WWIgtValue * current.tickMul);
         case T2T:
             return null;
