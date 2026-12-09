@@ -3,241 +3,438 @@ state("TheLostCrown_plus") {}
 
 startup
 {
-    // Load Settings from XML
-    Action<IEnumerable<System.Xml.Linq.XElement>, string> loadSettingsRecursive = null;
-    loadSettingsRecursive = (elements, defaultParent) => {
-        foreach (var el in elements) {
-            var idAttr = el.Attribute("Id");
-            var labelAttr = el.Attribute("Label");
-            var stateAttr = el.Attribute("State");
-            var parentAttr = el.Attribute("Parent");
-            var tipAttr = el.Attribute("ToolTip");
+    #region Settings
+        // Load Settings from XML
+        Action<IEnumerable<System.Xml.Linq.XElement>, string> loadSettingsRecursive = null;
+        loadSettingsRecursive = (elements, defaultParent) => {
+            foreach (System.Xml.Linq.XElement el in elements) {
+                System.Xml.Linq.XAttribute idAttr = el.Attribute("Id");
+                System.Xml.Linq.XAttribute labelAttr = el.Attribute("Label");
+                System.Xml.Linq.XAttribute stateAttr = el.Attribute("State");
+                System.Xml.Linq.XAttribute parentAttr = el.Attribute("Parent");
+                System.Xml.Linq.XAttribute tipAttr = el.Attribute("ToolTip");
 
-            string id = idAttr != null ? idAttr.Value : (labelAttr != null ? labelAttr.Value : null);
-            if (string.IsNullOrEmpty(id)) continue;
+                string id = idAttr != null ? idAttr.Value : (labelAttr != null ? labelAttr.Value : null);
+                if (string.IsNullOrEmpty(id)) continue;
 
-            string label = labelAttr != null ? labelAttr.Value : id;
-            bool state = true;
-            if (stateAttr != null) {
-                bool parsed;
-                if (bool.TryParse(stateAttr.Value, out parsed)) state = parsed;
+                string label = labelAttr != null ? labelAttr.Value : id;
+                bool state = true;
+                if (stateAttr != null) {
+                    bool parsed;
+                    if (bool.TryParse(stateAttr.Value, out parsed)) state = parsed;
+                }
+
+                string parent = parentAttr != null ? parentAttr.Value : defaultParent;
+                settings.Add(id, state, label, parent);
+
+                if (tipAttr != null && !string.IsNullOrEmpty(tipAttr.Value)) {
+                    settings.SetToolTip(id, tipAttr.Value);
+                }
+
+                IEnumerable<System.Xml.Linq.XElement> children = el.Elements("Setting");
+                if (children != null && children.Any()) {
+                    loadSettingsRecursive(children, id);
+                }
+            }
+        };
+
+        string[] searchPaths = new string[] {
+            "Components/POPTLC.Settings.xml",
+            "settings/POPTLC.Settings.xml",
+            "POPTLC.Settings.xml"
+        };
+
+        string xmlFile = searchPaths.FirstOrDefault(p => File.Exists(p));
+        if (xmlFile != null) {
+            System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(xmlFile);
+            if (doc.Root != null) {
+                loadSettingsRecursive(doc.Root.Elements("Setting"), null);
+            }
+            doc = null;
+        } else {
+            throw new FileNotFoundException("POPTLC.Settings.xml not found in Components/, settings/, or current folder.");
+        }
+
+        // de-reference unneeded objects to allow for garbage collection
+        loadSettingsRecursive = null;
+        searchPaths = null;
+
+        if (timer.CurrentTimingMethod != TimingMethod.GameTime) {
+            DialogResult mbox = MessageBox.Show(timer.Form,
+                "This game uses an in-game timer as the primary timing method.\nWould you like to switch to Game Time?",
+                "LiveSplit | Prince of Persia: The Lost Crown",
+                MessageBoxButtons.YesNo);
+
+            if (mbox == DialogResult.Yes) {
+                timer.CurrentTimingMethod = TimingMethod.GameTime;
+            }
+        }
+    #endregion
+
+    #region Memory layout
+        // Type infos (from the base address of the module) and Unity globals
+        const int PauseManagerTypeInfo = 0x359B678;       // GameAssembly.dll
+        const int LootManagerTypeInfo = 0x35AA360;        // GameAssembly.dll
+        const int SpeedrunManagerTypeInfo = 0x35A7F00;    // GameAssembly.dll
+        const int ChallengeManagerTypeInfo = 0x359BAA0;   // GameAssembly.dll
+        const int TypeInfoDefinitionTable = 0x37486D8;    // GameAssembly.dll
+        const int UIManagerTableOffset = 4449 * 8;        // UIManager entry in the type info definition table
+        const int RuntimeSceneManager = 0x1B1FEB0;        // UnityPlayer.dll (g_runtimeSceneManager)
+
+        const int ParentClassOffset = 0x58;
+        const int StaticsOffset = 0xB8;
+        const int ActiveSceneOffset = 0x48;
+        const int SceneAssetPathOffset = 0x10;
+
+        // Slots of the string cache
+        const int LevelSlot = 0;
+        const int ShortLevelSlot = 1;
+
+        // IL2CPP string: length, then UTF-16 characters
+        const int StringLengthOffset = 0x10;
+        const int StringCharsOffset = 0x14;
+
+        // IL2CPP List<T> and Dictionary<K, V>
+        const int ListItemsOffset = 0x10;
+        const int ListSizeOffset = 0x18;
+        const int ListFirstItemOffset = 0x20;
+        const int DictEntriesOffset = 0x18;
+        const int DictCountOffset = 0x20;
+
+        // PauseManager statics
+        const int IsPausedOffset = 0x10;
+        const int PlayerComponentOffset = 0x28;
+
+        // PlayerComponent
+        const int PlayerInputOffset = 0x310;
+        const int IsClairvoyanceEnabledOffset = 0xC8;
+        const int UnlockableAbilitiesOffset = 0x280;
+        const int AbilityEnabledOffset = 0x20;
+        const int MaxStonePointsOffset = 0x24;
+        const int AvailableStonesOffset = 0x38;
+        const int InventoryDictOffset = 0x10;
+        const int InventoryItemAmountOffset = 0x14;
+
+        // LootManager
+        const int LootEntryTypeOffset = 0x2C;
+        const int LevelNameOffset = 0x28;
+        const int ShortLevelNameOffset = 0x38;
+
+        // ChallengeManager
+        const int ChallengeTypeOffset = 0x90;
+
+        // Size of one Dictionary<EItemType, InventoryItem> entry (hash, next, key, value pointer)
+        const int InventoryEntrySize = 24;
+
+        // Sanity limits on the number of items in the lists and dictionaries that are read. Anything bigger is treated as garbage memory.
+        const int MaxAbilityCount = 100;
+        const int MaxAmuletCount = 100;
+        const int MaxLootCount = 500;
+        const int MaxInventoryCount = 200;
+
+        // Pointer paths, allocated once. Each offset except the last is dereferenced (see Follow).
+        int[] InputModePath = { 0x48, 0x68 };                          // from PlayerInput: m_inputStateInfo -> m_inputMode
+        int[] PlayerAbilitiesStateInfoPath = { 0x328, 0xA8 };          // from PlayerComponent: PlayerAbilities -> m_stateInfo
+        int[] CurrentPlayerActionPath = { 0x1B0, 0x84 };               // from abilities state: m_ability -> m_currentPlayerActionInternal
+        int[] StoneOfKnowledgeStateInfoPath = { 0x378, 0x40 };         // from PlayerComponent: PlayerStoneOfKnowledge -> StateInfo
+        int[] InventoryStateInfoPath = { 0x370, 0x40 };                // from PlayerComponent: PlayerInventory -> StateInfo
+        int[] SpeedrunTimerPath = { 0x88, 0x20 };                      // from SpeedrunManager: main -> timer
+        int[] ChallengeStatePath = { 0x88, 0x40 };                     // from ChallengeManager: handler -> state
+        int[] LootSaveDataListPath = { 0x88, 0x10 };                   // from LootManager: m_saveData -> m_data
+        int[] CurrentLevelDataPath = { 0x90, 0x10 };                   // from LootManager: current level instance -> level data
+        int[] Boss1HealthPath = { 0x3E8, 0x48, 0x28 };                 // from UIManager: boss bar 1 -> health state info -> health
+        int[] Boss1LocIdPath = { 0x3E8, 0x58, 0x18, 0x10 };            // from UIManager: boss bar 1 -> ed -> loc string info -> loc id
+        int[] Boss2HealthPath = { 0x3F0, 0x48, 0x28 };                 // from UIManager: boss bar 2 -> health state info -> health
+    #endregion
+
+    #region State management
+        const string NormalStartScene = "KIN_BAT_02";
+        const string DlcStartScene = "RAD_INT_01_BATTLEFIELD";
+        const string MainMenuScene = "GameManager";
+
+        HashSet<string> CompletedSplits = new HashSet<string>();
+        long IGTTicks = 0L;
+        int mode = 0; // 0: Not running, 1: Full game, 2: DLC, 3: Divine Trials IL
+        bool ready = false;
+        IntPtr gaBase = IntPtr.Zero;
+        IntPtr upBase = IntPtr.Zero;
+
+        // Current / previous values of everything read from the game (allocating dynamic `current` and `old` objects is slow)
+        string activeScene = "", prevActiveScene = "";
+        string level = "", prevLevel = "";
+        string shortLevel = "", prevShortLevel = "";
+        int inputMode = 0, prevInputMode = 0;
+        int playerAction = 0, prevPlayerAction = 0;
+        bool isPaused = false, prevIsPaused = false;
+        bool isClairvoyanceUnlocked = false;
+        int amuletCapacity = 0, prevAmuletCapacity = 0;
+        double speedrunTimer = 0.0, prevSpeedrunTimer = 0.0;
+        int challengeType = 0;
+        int challengeState = 0, prevChallengeState = 0;
+        int boss1LocId = 0, prevBoss1LocId = 0;
+        int boss1Health = 0, prevBoss1Health = 0;
+        int boss2Health = 0, prevBoss2Health = 0;
+        int lootCount = 0, prevLootCount = 0;
+
+        // Collections of the current cycle only: cleared and reused instead of reallocated
+        List<IntPtr> lootEntries = new List<IntPtr>();
+        List<int> lootTypes = new List<int>();
+        List<IntPtr> unlockableAbilities = new List<IntPtr>();
+        List<int> availableAmulets = new List<int>();
+
+        // The inventory is compared against the previous cycle, so these two dictionaries are swapped each time it is read
+        Dictionary<int, int> inventory = new Dictionary<int, int>();
+        Dictionary<int, int> prevInventory = new Dictionary<int, int>();
+        bool inventoryRead = false; // whether the inventory was refreshed this cycle
+
+        // Split keys are cached so that no strings get built on every cycle
+        Dictionary<int, string> abilityKeys = new Dictionary<int, string>();
+        Dictionary<int, string> lootKeys = new Dictionary<int, string>();
+        Dictionary<int, string> amuletKeys = new Dictionary<int, string>();
+        Dictionary<int, string> playerActionKeys = new Dictionary<int, string>();
+        string levelActionKey = "level_action____0";
+        string bossKey = "boss__0__";
+
+        // Strings read from the game are only re-read when the pointer to them changes. A failed read is never cached.
+        IntPtr scenePathPtrCache = IntPtr.Zero, sceneObjCache = IntPtr.Zero;
+        string sceneNameCache = "";
+        IntPtr[] stringPtrCache = new IntPtr[2]; // indexed by LevelSlot and ShortLevelSlot
+        string[] stringCache = new string[] { "", "" };
+    #endregion
+
+    #region Helpers
+        Action<object> Log = msg => print("[TLC] " + (msg != null ? msg.ToString() : "null"));
+
+        // Memory reading helpers (safe against Win32Exception during game launch/exit)
+        Func<IntPtr, IntPtr> ReadPtr = addr =>
+        {
+            if (addr == IntPtr.Zero || game == null) return IntPtr.Zero;
+            try {
+                IntPtr val;
+                return game.ReadPointer(addr, out val) ? val : IntPtr.Zero;
+            } catch { return IntPtr.Zero; }
+        };
+
+        Func<IntPtr, int> ReadInt = addr =>
+        {
+            if (addr == IntPtr.Zero || game == null) return 0;
+            try {
+                int val;
+                return game.ReadValue<int>(addr, out val) ? val : 0;
+            } catch { return 0; }
+        };
+
+        Func<IntPtr, bool> ReadBool = addr =>
+        {
+            if (addr == IntPtr.Zero || game == null) return false;
+            try {
+                bool val;
+                return game.ReadValue<bool>(addr, out val) ? val : false;
+            } catch { return false; }
+        };
+
+        Func<IntPtr, double> ReadDouble = addr =>
+        {
+            if (addr == IntPtr.Zero || game == null) return 0.0;
+            try {
+                double val;
+                return game.ReadValue<double>(addr, out val) ? val : 0.0;
+            } catch { return 0.0; }
+        };
+
+        Func<IntPtr, int, string> ReadUtf8 = (addr, maxLen) =>
+        {
+            if (addr == IntPtr.Zero || game == null) return null;
+            try {
+                byte[] bytes = game.ReadBytes(addr, maxLen);
+                if (bytes == null || bytes.Length == 0) return null;
+                int len = 0;
+                while (len < bytes.Length && bytes[len] != 0) len++;
+                return len > 0 ? System.Text.Encoding.UTF8.GetString(bytes, 0, len) : null;
+            } catch { return null; }
+        };
+
+        Func<IntPtr, string> ReadIL2CppString = ptr =>
+        {
+            if (ptr == IntPtr.Zero || game == null) return null;
+            try {
+                int len;
+                if (!game.ReadValue<int>(ptr + StringLengthOffset, out len) || len <= 0 || len > 512) return null;
+                byte[] bytes = game.ReadBytes(ptr + StringCharsOffset, len * 2);
+                if (bytes == null) return null;
+                return System.Text.Encoding.Unicode.GetString(bytes);
+            } catch { return null; }
+        };
+
+        Func<IntPtr, int, string> ReadCachedString = (ptr, slot) =>
+        {
+            if (ptr == IntPtr.Zero || ptr != stringPtrCache[slot]) {
+                string name = ReadIL2CppString(ptr);
+                if (name != null) {
+                    stringCache[slot] = name;
+                    stringPtrCache[slot] = ptr;
+                }
+                else {
+                    stringCache[slot] = "";
+                    stringPtrCache[slot] = IntPtr.Zero;
+                }
+            }
+            return stringCache[slot];
+        };
+
+        // Gets (or builds once) a split key like "loot__5"
+        Func<Dictionary<int, string>, string, int, string> GetKey = (cache, prefix, n) =>
+        {
+            string key;
+            if (!cache.TryGetValue(n, out key)) {
+                key = prefix + n;
+                cache[n] = key;
+            }
+            return key;
+        };
+
+        // IL2CPP List<T>: returns the raw bytes of all of its items, or null if the list is missing, empty, or larger than maxCount (a sanity limit)
+        Func<IntPtr, int, int, byte[]> ReadListBytes = (list, itemSize, maxCount) =>
+        {
+            if (list == IntPtr.Zero) return null;
+
+            IntPtr items = ReadPtr(list + ListItemsOffset);
+            int count = ReadInt(list + ListSizeOffset);
+            if (items == IntPtr.Zero || count <= 0 || count > maxCount) return null;
+
+            return game.ReadBytes(items + ListFirstItemOffset, count * itemSize);
+        };
+
+        // Fills `output` (cleared first) with the items of a List<T> of pointers. Returns false if the list could not be read.
+        Func<IntPtr, int, List<IntPtr>, bool> ReadPtrList = (list, maxCount, output) =>
+        {
+            output.Clear();
+            byte[] raw = ReadListBytes(list, 8, maxCount);
+            if (raw == null) return false;
+
+            for (int i = 0; i < raw.Length / 8; i++) {
+                output.Add((IntPtr)BitConverter.ToInt64(raw, i * 8));
+            }
+            return true;
+        };
+
+        // Same, for a List<int>
+        Func<IntPtr, int, List<int>, bool> ReadIntList = (list, maxCount, output) =>
+        {
+            output.Clear();
+            byte[] raw = ReadListBytes(list, 4, maxCount);
+            if (raw == null) return false;
+
+            for (int i = 0; i < raw.Length / 4; i++) {
+                output.Add(BitConverter.ToInt32(raw, i * 4));
+            }
+            return true;
+        };
+
+        // IL2CPP Dictionary<K, V>: returns the raw bytes of all of its entries, or null if it is missing, empty, or larger than maxCount
+        Func<IntPtr, int, int, byte[]> ReadDictEntries = (dict, entrySize, maxCount) =>
+        {
+            if (dict == IntPtr.Zero) return null;
+
+            IntPtr entries = ReadPtr(dict + DictEntriesOffset);
+            int count = ReadInt(dict + DictCountOffset);
+            if (entries == IntPtr.Zero || count <= 0 || count > maxCount) return null;
+
+            return game.ReadBytes(entries + ListFirstItemOffset, count * entrySize);
+        };
+
+        // Fixed pointer paths from GameAssembly.dll. They are built once the module is found (see CreatePointers),
+        // not on every cycle. DerefType.Bit64 is passed explicitly so that DeepPointer doesn't have to query the process bitness each time.
+        // Note that DeepPointer dereferences its base address first, and then every offset except the last one.
+        DeepPointer pmStaticsPtr = null;
+        DeepPointer lmInstPtr = null;
+        DeepPointer smInstPtr = null;
+        DeepPointer cmInstPtr = null;
+        DeepPointer uimInstPtr = null;
+
+        // IL2CPP Singleton<T> pattern: [TypeInfo] -> klass -> [+0x58] parent -> [+0xB8] statics -> [+0x0] m_instance
+        Func<int, DeepPointer> CreateSingletonPtr = typeInfoRva =>
+            new DeepPointer(gaBase + typeInfoRva, DeepPointer.DerefType.Bit64, ParentClassOffset, StaticsOffset, 0x0);
+
+        Action CreatePointers = () =>
+        {
+            // PauseManager TypeInfo -> [+0xB8] statics
+            pmStaticsPtr = new DeepPointer(gaBase + PauseManagerTypeInfo, DeepPointer.DerefType.Bit64, StaticsOffset);
+            lmInstPtr = CreateSingletonPtr(LootManagerTypeInfo); // LootManager
+            smInstPtr = CreateSingletonPtr(SpeedrunManagerTypeInfo); // SpeedrunManager
+            cmInstPtr = CreateSingletonPtr(ChallengeManagerTypeInfo); // ChallengeManager
+            // UIManager: typeInfoDefinitionTable [GameAssembly.dll + 0x37486D8] -> entry 4449 (4449 * 8 = 0x8AF8) -> [+0x58] parent -> [+0xB8] statics -> [+0x0] m_instance
+            uimInstPtr = new DeepPointer(gaBase + TypeInfoDefinitionTable, DeepPointer.DerefType.Bit64, UIManagerTableOffset, ParentClassOffset, StaticsOffset, 0x0);
+        };
+
+        Func<DeepPointer, IntPtr> DerefPtr = ptr =>
+        {
+            if (ptr == null || game == null) return IntPtr.Zero;
+            try {
+                return ptr.Deref<IntPtr>(game);
+            } catch { return IntPtr.Zero; }
+        };
+
+        // Follows a path of pointers starting at p: reads the pointer at [p + offsets[0]], then [that + offsets[1]], and so on
+        // for every offset except the last, which is only added. Returns the final address, or IntPtr.Zero if any pointer is null.
+        // Reading from IntPtr.Zero gives zero/false/null, so the result can be passed straight to ReadInt, ReadBool, etc.
+        Func<IntPtr, int[], IntPtr> Follow = (p, offsets) =>
+        {
+            if (p == IntPtr.Zero) return IntPtr.Zero;
+            for (int i = 0; i < offsets.Length - 1; i++) {
+                p = ReadPtr(p + offsets[i]);
+                if (p == IntPtr.Zero) return IntPtr.Zero;
+            }
+            return p + offsets[offsets.Length - 1];
+        };
+
+        // `settings` is a dynamic object, and the first time each dynamic call site runs the runtime has to bind it, which causes a noticeable lag spike.
+        // So every use of `settings` goes through one of these helpers (one call site each), and WarmUp runs them all once in the init block,
+        // so that the binding is done long before the run starts and not at the moment the timer starts.
+        Func<string, bool> HasSetting = key => settings.ContainsKey(key);
+        Func<string, bool> GetSetting = key => settings[key];
+
+        Action WarmUp = () =>
+        {
+            try {
+                GetSetting("boss");
+                HasSetting("boss");
+                Log("Warmed up.");
+            } catch { }
+        };
+
+        // Split handler helper
+        Func<string, bool> CheckSplit = key =>
+        {
+            // already completed splits are by far the most common case, so they are rejected before touching the dynamic settings object
+            if (CompletedSplits.Contains(key)) return false;
+
+            if (timer.CurrentPhase != TimerPhase.Running) return false;
+
+            if (!HasSetting(key)
+              || !GetSetting(key)
+              || !CompletedSplits.Add(key)
+            ) {
+                return false;
             }
 
-            string parent = parentAttr != null ? parentAttr.Value : defaultParent;
-            settings.Add(id, state, label, parent);
+            Log("Completed: " + key);
+            return true;
+        };
+    #endregion
 
-            if (tipAttr != null && !string.IsNullOrEmpty(tipAttr.Value)) {
-                settings.SetToolTip(id, tipAttr.Value);
-            }
+    #region IL2CPP hooking
+        // forgets the module addresses, so that the hook is redone the next time the game is available
+        Action Unhook = () =>
+        {
+            ready = false;
+            gaBase = IntPtr.Zero;
+            upBase = IntPtr.Zero;
+        };
 
-            var children = el.Elements("Setting");
-            if (children != null && children.Any()) {
-                loadSettingsRecursive(children, id);
-            }
-        }
-    };
-
-    string[] searchPaths = new string[] {
-        "Components/POPTLC.Settings.xml",
-        "settings/POPTLC.Settings.xml",
-        "POPTLC.Settings.xml"
-    };
-
-    string xmlFile = searchPaths.FirstOrDefault(p => File.Exists(p));
-    if (xmlFile != null) {
-        var doc = System.Xml.Linq.XDocument.Load(xmlFile);
-        if (doc.Root != null) {
-            loadSettingsRecursive(doc.Root.Elements("Setting"), null);
-        }
-    } else {
-        throw new FileNotFoundException("POPTLC.Settings.xml not found in Components/, settings/, or current folder.");
-    }
-
-    // Logging and helper actions
-    vars.Log = (Action<object>)(msg => {
-        print("[TLC] " + (msg != null ? msg.ToString() : "null"));
-    });
-
-    vars.Watch = (Action<IDictionary<string, object>, IDictionary<string, object>, string>)((oldLookup, currentLookup, key) => {
-        var oldValue = oldLookup.ContainsKey(key) ? oldLookup[key] : null;
-        var currentValue = currentLookup.ContainsKey(key) ? currentLookup[key] : null;
-
-        if (oldValue != null && currentValue != null && !oldValue.Equals(currentValue))
-            vars.Log(key + ": " + oldValue + " -> " + currentValue);
-    });
-
-    vars.CompletedSplits = new HashSet<string>();
-    vars.IGTTicks = 0L;
-    vars.mode = 0; // 0: Not running, 1: Full game, 2: DLC, 3: Divine Trials IL
-    vars.ready = false;
-    vars.gaBase = IntPtr.Zero;
-    vars.upBase = IntPtr.Zero;
-    vars.lastInvLogTime = Stopwatch.StartNew();
-
-    if (timer.CurrentTimingMethod != TimingMethod.GameTime) {
-        DialogResult mbox = MessageBox.Show(timer.Form,
-            "This game uses an in-game timer as the primary timing method.\nWould you like to switch to Game Time?",
-            "LiveSplit | Prince of Persia: The Lost Crown",
-            MessageBoxButtons.YesNo);
-
-        if (mbox == DialogResult.Yes) {
-            timer.CurrentTimingMethod = TimingMethod.GameTime;
-        }
-    }
-}
-
-init
-{
-    vars.NORMAL_START_SCENE = "KIN_BAT_02";
-    vars.DLC_START_SCENE = "RAD_INT_01_BATTLEFIELD";
-    vars.MAIN_MENU_SCENE = "GameManager";
-    vars.ready = false;
-    vars.gaBase = IntPtr.Zero;
-    vars.upBase = IntPtr.Zero;
-
-    // Memory reading helpers (safe against Win32Exception during game launch/exit)
-    vars.ReadPtr = (Func<IntPtr, IntPtr>)(addr => {
-        if (addr == IntPtr.Zero || game == null) return IntPtr.Zero;
-        try {
-            IntPtr val;
-            return game.ReadPointer(addr, out val) ? val : IntPtr.Zero;
-        } catch { return IntPtr.Zero; }
-    });
-
-    vars.ReadInt = (Func<IntPtr, int>)(addr => {
-        if (addr == IntPtr.Zero || game == null) return 0;
-        try {
-            int val;
-            return game.ReadValue<int>(addr, out val) ? val : 0;
-        } catch { return 0; }
-    });
-
-    vars.ReadBool = (Func<IntPtr, bool>)(addr => {
-        if (addr == IntPtr.Zero || game == null) return false;
-        try {
-            bool val;
-            return game.ReadValue<bool>(addr, out val) ? val : false;
-        } catch { return false; }
-    });
-
-    vars.ReadDouble = (Func<IntPtr, double>)(addr => {
-        if (addr == IntPtr.Zero || game == null) return 0.0;
-        try {
-            double val;
-            return game.ReadValue<double>(addr, out val) ? val : 0.0;
-        } catch { return 0.0; }
-    });
-
-    vars.ReadUtf8 = (Func<IntPtr, int, string>)((addr, maxLen) => {
-        if (addr == IntPtr.Zero || game == null) return null;
-        try {
-            var bytes = game.ReadBytes(addr, maxLen);
-            if (bytes == null || bytes.Length == 0) return null;
-            int len = 0;
-            while (len < bytes.Length && bytes[len] != 0) len++;
-            return len > 0 ? System.Text.Encoding.UTF8.GetString(bytes, 0, len) : null;
-        } catch { return null; }
-    });
-
-    vars.ReadIL2CppString = (Func<IntPtr, string>)(ptr => {
-        if (ptr == IntPtr.Zero || game == null) return null;
-        try {
-            int len;
-            if (!game.ReadValue<int>(ptr + 0x10, out len) || len <= 0 || len > 512) return null;
-            var bytes = game.ReadBytes(ptr + 0x14, len * 2);
-            if (bytes == null) return null;
-            return System.Text.Encoding.Unicode.GetString(bytes);
-        } catch { return null; }
-    });
-
-    // Helper to dereference IL2CPP Singleton<T>
-    // Pattern: [TypeInfo] -> klass -> [+0x58] parent -> [+0xB8] statics -> [+0x0] m_instance
-    vars.GetSingleton = (Func<int, IntPtr>)(typeInfoRva => {
-        if (vars.gaBase == IntPtr.Zero) return IntPtr.Zero;
-        IntPtr klass = vars.ReadPtr(vars.gaBase + typeInfoRva);
-        if (klass == IntPtr.Zero) return IntPtr.Zero;
-        IntPtr parent = vars.ReadPtr(klass + 0x58);
-        if (parent == IntPtr.Zero) return IntPtr.Zero;
-        IntPtr statics = vars.ReadPtr(parent + 0xB8);
-        if (statics == IntPtr.Zero) return IntPtr.Zero;
-        return vars.ReadPtr(statics);
-    });
-
-    // Ability checker
-    vars.CheckIfAbilityUnlocked = (Func<IntPtr, bool>)(ability => {
-        if (ability == IntPtr.Zero) return false;
-        return vars.ReadBool(ability + 0x20); // Ability.m_enabled
-    });
-
-    // Split handler helper
-    vars.CheckSplit = (Func<string, bool>)(key => {
-        if (!settings.SplitEnabled || timer.CurrentPhase != TimerPhase.Running) {
-            return false;
-        }
-
-        if (!settings.ContainsKey(key)
-          || !settings[key]
-          || !vars.CompletedSplits.Add(key)
-        ) {
-            return false;
-        }
-
-        vars.Log("Completed: " + key);
-        return true;
-    });
-
-    current.activeScene = "";
-    current.level = "";
-    current.shortLevel = "";
-    current.inputMode = 0;
-    current.playerAction = 0;
-    current.isPaused = false;
-    current.isClairvoyanceUnlocked = false;
-    current.amuletCapacity = 0;
-    current.speedrunTimer = 0.0;
-    current.challengeType = 0;
-    current.challengeState = 0;
-    current.boss1LocId = 0;
-    current.boss1Health = 0;
-    current.boss2Health = 0;
-    current.lootCount = 0;
-    current.lootTypes = new List<int>();
-    current.unlockableAbilities = new List<IntPtr>();
-    current.availableAmulets = new List<int>();
-    current.inventory = new Dictionary<int, int>();
-    current.itemLootCount = new Dictionary<int, int>();
-}
-
-exit
-{
-    vars.ready = false;
-    vars.gaBase = IntPtr.Zero;
-    vars.upBase = IntPtr.Zero;
-}
-
-shutdown
-{
-    vars.ready = false;
-    vars.gaBase = IntPtr.Zero;
-    vars.upBase = IntPtr.Zero;
-    vars.mode = 0;
-    vars.IGTTicks = 0L;
-}
-
-update
-{
-    if (game == null) return false;
-    try {
-        if (game.HasExited) return false;
-    } catch {
-        return false;
-    }
-
-    try {
-        // Deferred initialization:
-        // Wait until both GameAssembly.dll and UnityPlayer.dll are loaded
-        // and IL2CPP static class tables / Unity scene managers are initialized.
-        if (!vars.ready) {
+        // Finds GameAssembly and UnityPlayer, and returns true once the IL2CPP runtime and the Unity scene manager are ready to be read
+        Func<bool> TryHook = () =>
+        {
             game.Refresh();
 
             ProcessModule gaModule = null;
@@ -258,345 +455,550 @@ update
             if (gaModule == null || upModule == null) return false;
             if (gaModule.BaseAddress == IntPtr.Zero || upModule.BaseAddress == IntPtr.Zero) return false;
 
-            IntPtr gaBase = gaModule.BaseAddress;
-            IntPtr upBase = upModule.BaseAddress;
+            IntPtr newGaBase = gaModule.BaseAddress;
+            IntPtr newUpBase = upModule.BaseAddress;
 
-            // Verify IL2CPP runtime and UnityPlayer are ready to read
-            // PauseManager TypeInfo: gaBase + 0x359B678
             IntPtr pmClass = IntPtr.Zero;
-            if (!game.ReadPointer(gaBase + 0x359B678, out pmClass) || pmClass == IntPtr.Zero) {
-                return false;
-            }
+            if (!game.ReadPointer(newGaBase + PauseManagerTypeInfo, out pmClass) || pmClass == IntPtr.Zero) return false;
 
-            // Statics pointer in PauseManager class (+0xB8)
             IntPtr pmStatics = IntPtr.Zero;
-            if (!game.ReadPointer(pmClass + 0xB8, out pmStatics) || pmStatics == IntPtr.Zero) {
-                return false;
-            }
+            if (!game.ReadPointer(pmClass + StaticsOffset, out pmStatics) || pmStatics == IntPtr.Zero) return false;
 
-            // g_runtimeSceneManager: upBase + 0x1B1FEB0
             IntPtr sceneMgr = IntPtr.Zero;
-            if (!game.ReadPointer(upBase + 0x1B1FEB0, out sceneMgr) || sceneMgr == IntPtr.Zero) {
+            if (!game.ReadPointer(newUpBase + RuntimeSceneManager, out sceneMgr) || sceneMgr == IntPtr.Zero) return false;
+
+            IntPtr activeSceneCheck = IntPtr.Zero;
+            if (!game.ReadPointer(sceneMgr + ActiveSceneOffset, out activeSceneCheck) || activeSceneCheck == IntPtr.Zero) return false;
+
+            gaBase = newGaBase;
+            upBase = newUpBase;
+            CreatePointers();
+            ready = true;
+            Log("Successfully hooked: GameAssembly=0x" + gaBase.ToString("X") + ", UnityPlayer=0x" + upBase.ToString("X"));
+            return true;
+        };
+    #endregion
+
+    #region Reading game memory
+        // Unity scene manager -> active scene -> asset path
+        Action ReadScene = () =>
+        {
+            IntPtr sceneMgr = ReadPtr(upBase + RuntimeSceneManager);
+            IntPtr activeSceneObj = ReadPtr(sceneMgr + ActiveSceneOffset);
+            IntPtr assetPathPtr = ReadPtr(activeSceneObj + SceneAssetPathOffset);
+
+            if (assetPathPtr != IntPtr.Zero && assetPathPtr == scenePathPtrCache && activeSceneObj == sceneObjCache) {
+                activeScene = sceneNameCache;
+            }
+            else {
+                string path = ReadUtf8(assetPathPtr, 256);
+                if (!string.IsNullOrEmpty(path)) {
+                    sceneNameCache = System.IO.Path.GetFileNameWithoutExtension(path);
+                    scenePathPtrCache = assetPathPtr;
+                    sceneObjCache = activeSceneObj;
+                    activeScene = sceneNameCache;
+                }
+                else {
+                    activeScene = prevActiveScene;
+                }
+            }
+        };
+
+        // PlayerAbilities
+        Func<IntPtr, bool> ReadAbilities = pc =>
+        {
+            IntPtr abilInfo = ReadPtr(Follow(pc, PlayerAbilitiesStateInfoPath));
+            if (abilInfo == IntPtr.Zero) return false;
+
+            isClairvoyanceUnlocked = ReadBool(abilInfo + IsClairvoyanceEnabledOffset);
+            playerAction = ReadInt(Follow(abilInfo, CurrentPlayerActionPath));
+            ReadPtrList(ReadPtr(abilInfo + UnlockableAbilitiesOffset), MaxAbilityCount, unlockableAbilities);
+            return true;
+        };
+
+        // PlayerStoneOfKnowledge
+        Func<IntPtr, bool> ReadAmulets = pc =>
+        {
+            availableAmulets.Clear();
+
+            IntPtr sokInfo = ReadPtr(Follow(pc, StoneOfKnowledgeStateInfoPath));
+            if (sokInfo == IntPtr.Zero) return false;
+
+            int cap = ReadInt(sokInfo + MaxStonePointsOffset);
+            if (cap > 0) amuletCapacity = cap;
+
+            ReadIntList(ReadPtr(sokInfo + AvailableStonesOffset), MaxAmuletCount, availableAmulets);
+            return true;
+        };
+
+        // PlayerInventory: Dictionary<EItemType, InventoryItem>
+        Func<IntPtr, bool> ReadInventory = pc =>
+        {
+            // swap, so that last cycle's inventory becomes "old" and the oldest dictionary is reused
+            Dictionary<int, int> swapInv = prevInventory;
+            prevInventory = inventory;
+            inventory = swapInv;
+            inventory.Clear();
+            inventoryRead = true;
+
+            IntPtr invInfo = ReadPtr(Follow(pc, InventoryStateInfoPath));
+            if (invInfo == IntPtr.Zero) return false;
+
+            byte[] entries = ReadDictEntries(ReadPtr(invInfo + InventoryDictOffset), InventoryEntrySize, MaxInventoryCount);
+            if (entries == null) return false;
+
+            for (int i = 0; i < entries.Length / InventoryEntrySize; i++) {
+                int offset = i * InventoryEntrySize;
+                if (BitConverter.ToInt32(entries, offset) < 0) continue; // unused entry
+
+                int key = BitConverter.ToInt32(entries, offset + 8);
+                IntPtr item = (IntPtr)BitConverter.ToInt64(entries, offset + 16);
+                inventory[key] = item != IntPtr.Zero ? ReadInt(item + InventoryItemAmountOffset) : 0;
+            }
+            return true;
+        };
+
+        // PauseManager: pause state and the player component (input, abilities, amulets, inventory)
+        Func<bool> ReadPlayer = () =>
+        {
+            IntPtr pmStatics = DerefPtr(pmStaticsPtr);
+            if (pmStatics == IntPtr.Zero) return false;
+
+            isPaused = ReadBool(pmStatics + IsPausedOffset);
+
+            IntPtr pc = ReadPtr(pmStatics + PlayerComponentOffset);
+            if (pc == IntPtr.Zero) return false;
+
+            IntPtr pInput = ReadPtr(pc + PlayerInputOffset);
+            if (pInput != IntPtr.Zero) {
+                inputMode = ReadInt(Follow(pInput, InputModePath));
+            }
+
+            ReadAbilities(pc);
+            ReadAmulets(pc);
+            ReadInventory(pc);
+            return true;
+        };
+
+        // LootManager: collected loot and the current level
+        Func<bool> ReadLoot = () =>
+        {
+            lootTypes.Clear();
+            lootCount = 0;
+
+            IntPtr lmInst = DerefPtr(lmInstPtr);
+            if (lmInst == IntPtr.Zero) return false;
+
+            // m_saveData -> m_data: List<LootSaveData.EntryData>
+            if (ReadPtrList(ReadPtr(Follow(lmInst, LootSaveDataListPath)), MaxLootCount, lootEntries)) {
+                lootCount = lootEntries.Count;
+                foreach (IntPtr entry in lootEntries) {
+                    if (entry != IntPtr.Zero) lootTypes.Add(ReadInt(entry + LootEntryTypeOffset));
+                }
+            }
+
+            IntPtr lvlData = ReadPtr(Follow(lmInst, CurrentLevelDataPath));
+            if (lvlData == IntPtr.Zero) return false;
+
+            level = ReadCachedString(ReadPtr(lvlData + LevelNameOffset), LevelSlot);
+            shortLevel = ReadCachedString(ReadPtr(lvlData + ShortLevelNameOffset), ShortLevelSlot);
+            return true;
+        };
+
+        Func<bool> ReadSpeedrun = () =>
+        {
+            IntPtr smInst = DerefPtr(smInstPtr);
+            if (smInst == IntPtr.Zero) return false;
+
+            IntPtr timerAddress = Follow(smInst, SpeedrunTimerPath);
+            if (timerAddress != IntPtr.Zero) speedrunTimer = ReadDouble(timerAddress);
+            return true;
+        };
+
+        Func<bool> ReadChallenge = () =>
+        {
+            IntPtr cmInst = DerefPtr(cmInstPtr);
+            if (cmInst == IntPtr.Zero) return false;
+
+            challengeType = ReadInt(cmInst + ChallengeTypeOffset);
+
+            IntPtr stateAddress = Follow(cmInst, ChallengeStatePath);
+            if (stateAddress != IntPtr.Zero) challengeState = ReadInt(stateAddress);
+            return true;
+        };
+
+        // UIManager boss health bars (zero when missing)
+        Func<bool> ReadBoss = () =>
+        {
+            boss1Health = 0;
+            boss2Health = 0;
+            boss1LocId = 0;
+
+            IntPtr uimInst = DerefPtr(uimInstPtr);
+            if (uimInst == IntPtr.Zero) return false;
+
+            boss1Health = ReadInt(Follow(uimInst, Boss1HealthPath));
+            boss1LocId = ReadInt(Follow(uimInst, Boss1LocIdPath));
+            boss2Health = ReadInt(Follow(uimInst, Boss2HealthPath));
+            return true;
+        };
+    #endregion
+
+    #region init
+        Action<object, Process> Init = (newSettings, newGame) =>
+        {
+            settings = newSettings;
+            game = newGame;
+
+            Unhook();
+
+            activeScene = prevActiveScene = "";
+            level = prevLevel = "";
+            shortLevel = prevShortLevel = "";
+            inputMode = prevInputMode = 0;
+            playerAction = prevPlayerAction = 0;
+            isPaused = prevIsPaused = false;
+            isClairvoyanceUnlocked = false;
+            amuletCapacity = prevAmuletCapacity = 0;
+            speedrunTimer = prevSpeedrunTimer = 0.0;
+            challengeType = 0;
+            challengeState = prevChallengeState = 0;
+            boss1LocId = prevBoss1LocId = 0;
+            boss1Health = prevBoss1Health = 0;
+            boss2Health = prevBoss2Health = 0;
+            lootCount = prevLootCount = 0;
+            lootTypes.Clear();
+            unlockableAbilities.Clear();
+            availableAmulets.Clear();
+            inventory.Clear();
+            prevInventory.Clear();
+            inventoryRead = false;
+            scenePathPtrCache = sceneObjCache = IntPtr.Zero;
+            sceneNameCache = "";
+            stringPtrCache[LevelSlot] = stringPtrCache[ShortLevelSlot] = IntPtr.Zero;
+            stringCache[LevelSlot] = stringCache[ShortLevelSlot] = "";
+            levelActionKey = "level_action____0";
+            bossKey = "boss__0__";
+
+            WarmUp();
+        };
+        vars.Init = Init;
+    #endregion
+
+    #region exit
+        Action Exit = Unhook;
+        vars.Exit = Exit;
+    #endregion
+
+    #region shutdown
+        Action Shutdown = () =>
+        {
+            Unhook();
+            mode = 0;
+            IGTTicks = 0L;
+        };
+        vars.Shutdown = Shutdown;
+    #endregion
+
+    #region update
+        // Rebuilds composite split keys when their inputs change, and logs changes
+        Action UpdateKeysAndLog = () =>
+        {
+            if (level != prevLevel || playerAction != prevPlayerAction) {
+                levelActionKey = "level_action__" + level + "__" + playerAction;
+            }
+            if (boss1LocId != prevBoss1LocId || level != prevLevel) {
+                bossKey = "boss__" + boss1LocId + "__" + level;
+            }
+
+            if (activeScene != prevActiveScene) Log("activeScene: " + prevActiveScene + " -> " + activeScene);
+            if (level != prevLevel) Log("level: " + prevLevel + " -> " + level);
+            if (shortLevel != prevShortLevel) Log("shortLevel: " + prevShortLevel + " -> " + shortLevel);
+            if (inputMode != prevInputMode) Log("inputMode: " + prevInputMode + " -> " + inputMode);
+            if (boss1LocId != prevBoss1LocId) Log("boss1LocId: " + prevBoss1LocId + " -> " + boss1LocId);
+            if (lootCount != prevLootCount) Log("lootCount: " + prevLootCount + " -> " + lootCount);
+            if (amuletCapacity != prevAmuletCapacity) Log("amuletCapacity: " + prevAmuletCapacity + " -> " + amuletCapacity);
+
+            for (int i = prevLootCount; i < lootCount; i++) {
+                Log("New Loot Added: index=" + i + ", type=" + lootTypes[i]);
+            }
+        };
+
+        Func<bool> Update = () =>
+        {
+            if (game == null) return false;
+            try {
+                if (game.HasExited) return false;
+            } catch {
                 return false;
             }
 
-            // ActiveScene pointer at +0x48
-            IntPtr activeScene = IntPtr.Zero;
-            if (!game.ReadPointer(sceneMgr + 0x48, out activeScene) || activeScene == IntPtr.Zero) {
+            // snapshot of the previous cycle
+            prevActiveScene = activeScene;
+            prevLevel = level;
+            prevShortLevel = shortLevel;
+            prevInputMode = inputMode;
+            prevPlayerAction = playerAction;
+            prevIsPaused = isPaused;
+            prevAmuletCapacity = amuletCapacity;
+            prevSpeedrunTimer = speedrunTimer;
+            prevChallengeState = challengeState;
+            prevBoss1LocId = boss1LocId;
+            prevBoss1Health = boss1Health;
+            prevBoss2Health = boss2Health;
+            prevLootCount = lootCount;
+            inventoryRead = false;
+
+            try {
+                // deferred hook: wait until the game's modules and managers are ready
+                if (!ready && !TryHook()) return false;
+
+                ReadScene();
+                ReadPlayer();
+                ReadLoot();
+                ReadSpeedrun();
+                ReadChallenge();
+                ReadBoss();
+                UpdateKeysAndLog();
+            } catch {
                 return false;
             }
 
-            vars.gaBase = gaBase;
-            vars.upBase = upBase;
-            vars.ready = true;
-            vars.Log("Successfully hooked: GameAssembly=0x" + gaBase.ToString("X") + ", UnityPlayer=0x" + upBase.ToString("X"));
-        }
+            return true;
+        };
+        vars.Update = Update;
+    #endregion
 
-        if (!vars.ready) return false;
+    #region onStart
+        Action OnStart = () =>
+        {
+            Log(isPaused);
+            Log(level);
+            Log(inputMode);
+            Log(playerAction);
 
-        IntPtr gaBaseActive = vars.gaBase;
-        IntPtr upBaseActive = vars.upBase;
+            Log(boss1LocId);
+            Log(boss1Health);
+            Log(boss2Health);
+        };
+        vars.OnStart = OnStart;
+    #endregion
 
-        // Active Scene Name
-        // g_runtimeSceneManager: UnityPlayer.dll + 0x1B1FEB0
-        // ActiveScene at +0x48 -> AssetPath string ptr at +0x10 -> Path.GetFileNameWithoutExtension
-        if (upBaseActive != IntPtr.Zero) {
-            IntPtr sceneMgr = vars.ReadPtr(upBaseActive + 0x1B1FEB0);
-            if (sceneMgr != IntPtr.Zero) {
-                IntPtr activeSceneObj = vars.ReadPtr(sceneMgr + 0x48);
-                if (activeSceneObj != IntPtr.Zero) {
-                    IntPtr assetPathPtr = vars.ReadPtr(activeSceneObj + 0x10);
-                    string path = vars.ReadUtf8(assetPathPtr, 256);
-                    if (!string.IsNullOrEmpty(path)) {
-                        current.activeScene = System.IO.Path.GetFileNameWithoutExtension(path);
-                    }
+    #region onReset
+        Action OnReset = () =>
+        {
+            // Refresh all splits when the run is reset, none are yet completed
+            CompletedSplits.Clear();
+            IGTTicks = 0L;
+            mode = 0;
+        };
+        vars.OnReset = OnReset;
+    #endregion
+
+    #region start
+        Func<bool> Start = () =>
+        {
+            if (prevActiveScene == "UIManager") return false;
+
+            if (activeScene == NormalStartScene && prevActiveScene == NormalStartScene) {
+                mode = 1;
+            }
+            else if (activeScene == DlcStartScene && prevActiveScene != DlcStartScene) {
+                mode = 2;
+            }
+            else if (challengeType == 6 && prevChallengeState == 2 && challengeState == 4 && speedrunTimer > 0) {
+                mode = 3;
+            }
+
+            if (mode > 0) {
+                IGTTicks = 0L;
+                return true;
+            }
+            return false;
+        };
+        vars.Start = Start;
+    #endregion
+
+    #region reset
+        // Auto-reset only for Divine Trials
+        Func<bool> Reset = () => mode == 3 && challengeState != 4 && challengeState != 8;
+        vars.Reset = Reset;
+    #endregion
+
+    #region gameTime
+        Func<TimeSpan> GameTime = () =>
+        {
+            long currentTicks = (long)Math.Round(speedrunTimer * 10000000.0);
+            long oldTicks = (long)Math.Round(prevSpeedrunTimer * 10000000.0);
+            long tickDelta = currentTicks - oldTicks;
+
+            if (oldTicks > 0 && tickDelta > 0) {
+                IGTTicks += tickDelta;
+            }
+
+            // IGT doesn't start until cutscene is playing in the opening scene of the respective categories
+            if ((activeScene == NormalStartScene || (activeScene == DlcStartScene && mode == 2)) && inputMode == 3) {
+                IGTTicks = 0L;
+            }
+
+            return TimeSpan.FromTicks(IGTTicks);
+        };
+        vars.GameTime = GameTime;
+    #endregion
+
+    #region split
+        Func<bool> CheckAbilitySplits = () =>
+        {
+            for (int index = 0; index < unlockableAbilities.Count; index++) {
+                // completed abilities are skipped first so that their memory is not read every cycle
+                string key;
+                if (!abilityKeys.TryGetValue(index, out key)) {
+                    key = "ability__" + index;
+                    abilityKeys[index] = key;
+                }
+                IntPtr ability = unlockableAbilities[index];
+                if (!CompletedSplits.Contains(key) && ability != IntPtr.Zero && ReadBool(ability + AbilityEnabledOffset) && CheckSplit(key)) {
+                    return true;
                 }
             }
-        }
-        if (string.IsNullOrEmpty(current.activeScene) && old.activeScene != null) {
-            current.activeScene = old.activeScene;
-        }
+            return isClairvoyanceUnlocked && CheckSplit("clairvoyance");
+        };
 
-        // PauseManager TypeInfo: GameAssembly.dll + 0x359B678
-        IntPtr pmClassObj = vars.ReadPtr(gaBaseActive + 0x359B678);
-        IntPtr pmStaticsObj = pmClassObj != IntPtr.Zero ? vars.ReadPtr(pmClassObj + 0xB8) : IntPtr.Zero;
-
-        if (pmStaticsObj != IntPtr.Zero) {
-            current.isPaused = vars.ReadBool(pmStaticsObj + 0x10);
-
-            IntPtr pc = vars.ReadPtr(pmStaticsObj + 0x28); // m_PlayerComponent
-            if (pc != IntPtr.Zero) {
-                // PlayerInput -> m_inputStateInfo (+0x48) -> m_inputMode (+0x68)
-                IntPtr pInput = vars.ReadPtr(pc + 0x310);
-                if (pInput != IntPtr.Zero) {
-                    IntPtr inputInfo = vars.ReadPtr(pInput + 0x48);
-                    current.inputMode = vars.ReadInt(inputInfo + 0x68);
+        Func<bool> CheckCollectibleSplits = () =>
+        {
+            for (int i = 0; i < lootTypes.Count; i++) {
+                int lootType = lootTypes[i];
+                string lootKey;
+                if (!lootKeys.TryGetValue(lootType, out lootKey)) {
+                    lootKey = "loot__" + lootType;
+                    lootKeys[lootType] = lootKey;
                 }
+                if (CheckSplit(lootKey)) return true;
+            }
 
-                // PlayerAbilities -> m_stateInfo (+0xA8)
-                IntPtr pAbil = vars.ReadPtr(pc + 0x328);
-                if (pAbil != IntPtr.Zero) {
-                    IntPtr abilInfo = vars.ReadPtr(pAbil + 0xA8);
-                    if (abilInfo != IntPtr.Zero) {
-                        // m_isClairvoyanceEnabled (+0xC8)
-                        current.isClairvoyanceUnlocked = vars.ReadBool(abilInfo + 0xC8);
-
-                        // m_ability (+0x1B0) -> m_currentPlayerActionInternal (+0x84)
-                        IntPtr actAbil = vars.ReadPtr(abilInfo + 0x1B0);
-                        current.playerAction = vars.ReadInt(actAbil + 0x84);
-
-                        // m_unlockableAbilities (List<Ability>) (+0x280)
-                        IntPtr listPtr = vars.ReadPtr(abilInfo + 0x280);
-                        current.unlockableAbilities = new List<IntPtr>();
-                        if (listPtr != IntPtr.Zero) {
-                            IntPtr itemsArr = vars.ReadPtr(listPtr + 0x10);
-                            int listSize = vars.ReadInt(listPtr + 0x18);
-                            if (itemsArr != IntPtr.Zero && listSize > 0 && listSize < 100) {
-                                for (int i = 0; i < listSize; i++) {
-                                    current.unlockableAbilities.Add(vars.ReadPtr(itemsArr + 0x20 + (i * 8)));
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // PlayerStoneOfKnowledge (+0x378) -> StateInfo (+0x40) -> m_maxStonePoints (+0x24) & m_availableStones (+0x38)
-                IntPtr psok = vars.ReadPtr(pc + 0x378);
-                current.availableAmulets = new List<int>();
-                if (psok != IntPtr.Zero) {
-                    IntPtr sokInfo = vars.ReadPtr(psok + 0x40);
-                    if (sokInfo != IntPtr.Zero) {
-                        int cap = vars.ReadInt(sokInfo + 0x24);
-                        if (cap > 0) current.amuletCapacity = cap;
-
-                        IntPtr stonesList = vars.ReadPtr(sokInfo + 0x38);
-                        if (stonesList != IntPtr.Zero) {
-                            IntPtr itemsArr = vars.ReadPtr(stonesList + 0x10);
-                            int count = vars.ReadInt(stonesList + 0x18);
-                            if (itemsArr != IntPtr.Zero && count > 0 && count < 100) {
-                                byte[] raw = game.ReadBytes(itemsArr + 0x20, count * 4);
-                                if (raw != null) {
-                                    for (int i = 0; i < count; i++) {
-                                        current.availableAmulets.Add(BitConverter.ToInt32(raw, i * 4));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // PlayerInventory (+0x370) -> StateInfo (+0x40)
-                IntPtr pInv = vars.ReadPtr(pc + 0x370);
-                current.inventory = new Dictionary<int, int>();
-                current.itemLootCount = new Dictionary<int, int>();
-                if (pInv != IntPtr.Zero) {
-                    IntPtr invInfo = vars.ReadPtr(pInv + 0x40);
-                    if (invInfo != IntPtr.Zero) {
-                        // m_inventory (+0x10): Dictionary<EItemType, InventoryItem>
-                        IntPtr invDict = vars.ReadPtr(invInfo + 0x10);
-                        if (invDict != IntPtr.Zero) {
-                            IntPtr entries = vars.ReadPtr(invDict + 0x18);
-                            int count = vars.ReadInt(invDict + 0x20);
-                            if (entries != IntPtr.Zero && count > 0 && count < 200) {
-                                byte[] raw = game.ReadBytes(entries + 0x20, count * 24);
-                                if (raw != null) {
-                                    for (int i = 0; i < count; i++) {
-                                        int hash = BitConverter.ToInt32(raw, i * 24);
-                                        if (hash >= 0) {
-                                            int key = BitConverter.ToInt32(raw, i * 24 + 8);
-                                            IntPtr itemObj = (IntPtr)BitConverter.ToInt64(raw, i * 24 + 16);
-                                            int amount = (itemObj != IntPtr.Zero) ? vars.ReadInt(itemObj + 0x14) : 0;
-                                            current.inventory[key] = amount;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // m_itemLootCount (+0x80): Dictionary<EItemType, int>
-                        IntPtr dictPtr = vars.ReadPtr(invInfo + 0x80);
-                        if (dictPtr != IntPtr.Zero) {
-                            IntPtr entries = vars.ReadPtr(dictPtr + 0x18);
-                            int count = vars.ReadInt(dictPtr + 0x20);
-                            if (entries != IntPtr.Zero && count > 0 && count < 200) {
-                                byte[] raw = game.ReadBytes(entries + 0x20, count * 16);
-                                if (raw != null) {
-                                    for (int i = 0; i < count; i++) {
-                                        int hash = BitConverter.ToInt32(raw, i * 16);
-                                        if (hash >= 0) {
-                                            int key = BitConverter.ToInt32(raw, i * 16 + 8);
-                                            int val = BitConverter.ToInt32(raw, i * 16 + 12);
-                                            current.itemLootCount[key] = val;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+            if (GetSetting("amulet_holder") && amuletCapacity > prevAmuletCapacity && prevAmuletCapacity >= 3) {
+                if (CompletedSplits.Add("amulet_holder__" + amuletCapacity)) {
+                    Log("Completed: amulet_holder (" + amuletCapacity + ")");
+                    return true;
                 }
             }
-        }
 
-        // LootManager TypeInfo: GameAssembly.dll + 0x35AA360
-        IntPtr lmInst = vars.GetSingleton(0x35AA360);
-        current.lootTypes = new List<int>();
-        current.lootCount = 0;
-        if (lmInst != IntPtr.Zero) {
-            // m_saveData (LootSaveData) at +0x88 -> m_data (List<LootSaveData.EntryData>) at +0x10
-            IntPtr saveData = vars.ReadPtr(lmInst + 0x88);
-            if (saveData != IntPtr.Zero) {
-                IntPtr dataList = vars.ReadPtr(saveData + 0x10);
-                if (dataList != IntPtr.Zero) {
-                    IntPtr itemsArr = vars.ReadPtr(dataList + 0x10);
-                    int size = vars.ReadInt(dataList + 0x18);
-                    if (itemsArr != IntPtr.Zero && size > 0 && size < 500) {
-                        current.lootCount = size;
-                        for (int i = 0; i < size; i++) {
-                            IntPtr entry = vars.ReadPtr(itemsArr + 0x20 + (i * 8));
-                            if (entry != IntPtr.Zero) {
-                                // EntryData: m_type is at +0x2C
-                                current.lootTypes.Add(vars.ReadInt(entry + 0x2C));
-                            }
+            if (GetSetting("amulets")) {
+                for (int i = 0; i < availableAmulets.Count; i++) {
+                    int stoneId = availableAmulets[i];
+                    string amuletKey;
+                    if (!amuletKeys.TryGetValue(stoneId, out amuletKey)) {
+                        amuletKey = "amulet__" + stoneId;
+                        amuletKeys[stoneId] = amuletKey;
+                    }
+                    if (CheckSplit(amuletKey)) return true;
+                }
+            }
+
+            if (GetSetting("divine_trials") && prevChallengeState != 8 && challengeState == 8) return true;
+
+            // the inventory is only compared on cycles where it was actually refreshed
+            if (inventoryRead) {
+                foreach (KeyValuePair<int, int> kvp in inventory) {
+                    int oldAmount;
+                    if (!prevInventory.TryGetValue(kvp.Key, out oldAmount)) oldAmount = 0;
+
+                    if (kvp.Value > oldAmount) {
+                        string keyStr = kvp.Key.ToString();
+                        if (HasSetting(keyStr) && GetSetting(keyStr)) {
+                            Log("Item gained: " + keyStr + " (" + oldAmount + " -> " + kvp.Value + ")");
+                            return true;
                         }
                     }
                 }
             }
 
-            IntPtr curLvlInst = vars.ReadPtr(lmInst + 0x90);
-            if (curLvlInst != IntPtr.Zero) {
-                IntPtr lvlData = vars.ReadPtr(curLvlInst + 0x10);
-                if (lvlData != IntPtr.Zero) {
-                    current.level = vars.ReadIL2CppString(vars.ReadPtr(lvlData + 0x28)) ?? "";
-                    current.shortLevel = vars.ReadIL2CppString(vars.ReadPtr(lvlData + 0x38)) ?? "";
-                }
+            return false;
+        };
+
+        Func<bool> CheckQuestSplits = () =>
+        {
+            if (prevShortLevel != shortLevel && CheckSplit("inlevel_" + shortLevel)) return true;
+            return level == prevLevel && CheckSplit(levelActionKey);
+        };
+
+        Func<bool> CheckBossSplits = () =>
+        {
+            bool bothDead = boss1Health <= 0 && boss2Health <= 0;
+            bool oneWasAlive = prevBoss1Health > 0 || prevBoss2Health > 0;
+            bool playerAlive = playerAction != 65 && !prevIsPaused;
+
+            if (bothDead && oneWasAlive && playerAlive && CheckSplit(bossKey)) return true;
+
+            return prevPlayerAction != playerAction && CheckSplit(GetKey(playerActionKeys, "player_action__", prevPlayerAction));
+        };
+
+        Func<bool> Split = () =>
+        {
+            if (activeScene == MainMenuScene) return false;
+
+            if (mode != 3) {
+                if (GetSetting("abilites") && CheckAbilitySplits()) return true;
+                if (GetSetting("collectibles") && CheckCollectibleSplits()) return true;
+                if (GetSetting("quest") && CheckQuestSplits()) return true;
+                if (GetSetting("boss") && CheckBossSplits()) return true;
             }
-        }
 
-        // SpeedrunManager TypeInfo: GameAssembly.dll + 0x35A7F00
-        IntPtr smInst = vars.GetSingleton(0x35A7F00);
-        if (smInst != IntPtr.Zero) {
-            IntPtr smMain = vars.ReadPtr(smInst + 0x88);
-            if (smMain != IntPtr.Zero) {
-                current.speedrunTimer = vars.ReadDouble(smMain + 0x20);
+            // Divine Trials (IL mode)
+            if (mode == 3 && challengeState == 8) {
+                mode = 0;
+                return true;
             }
-        }
 
-        // ChallengeManager TypeInfo: GameAssembly.dll + 0x359BAA0
-        IntPtr cmInst = vars.GetSingleton(0x359BAA0);
-        if (cmInst != IntPtr.Zero) {
-            current.challengeType = vars.ReadInt(cmInst + 0x90);
-            IntPtr handler = vars.ReadPtr(cmInst + 0x88);
-            if (handler != IntPtr.Zero) {
-                current.challengeState = vars.ReadInt(handler + 0x40);
-            }
-        }
+            return false;
+        };
+        vars.Split = Split;
+    #endregion
 
-        // UIManager (Boss Health Bars)
-        // typeInfoDefinitionTable: [GameAssembly.dll + 0x37486D8] -> entry 4449 (offset 4449 * 8 = 0x8AF8)
-        current.boss1Health = 0;
-        current.boss2Health = 0;
-        current.boss1LocId = 0;
+    // Force garbage collection now so that it doesn't cause a lag spike after the run starts
+    GC.Collect();
 
-        IntPtr table = vars.ReadPtr(gaBaseActive + 0x37486D8);
-        if (table != IntPtr.Zero) {
-            IntPtr uimClass = vars.ReadPtr(table + (4449 * 8));
-            if (uimClass != IntPtr.Zero) {
-                IntPtr uimParent = vars.ReadPtr(uimClass + 0x58);
-                if (uimParent != IntPtr.Zero) {
-                    IntPtr uimStatics = vars.ReadPtr(uimParent + 0xB8);
-                    if (uimStatics != IntPtr.Zero) {
-                        IntPtr uimInst = vars.ReadPtr(uimStatics);
-                        if (uimInst != IntPtr.Zero) {
-                            IntPtr bossBar1 = vars.ReadPtr(uimInst + 0x3E8);
-                            IntPtr bossBar2 = vars.ReadPtr(uimInst + 0x3F0);
+    print("pop_tlc.asl " + DateTime.Now.ToString());
+}
 
-                            if (bossBar1 != IntPtr.Zero) {
-                                IntPtr hsi1 = vars.ReadPtr(bossBar1 + 0x48);
-                                if (hsi1 != IntPtr.Zero) current.boss1Health = vars.ReadInt(hsi1 + 0x28);
+init
+{
+    vars.Init(settings, game);
+}
 
-                                IntPtr ed1 = vars.ReadPtr(bossBar1 + 0x58);
-                                if (ed1 != IntPtr.Zero) {
-                                    IntPtr uisli1 = vars.ReadPtr(ed1 + 0x18);
-                                    if (uisli1 != IntPtr.Zero) current.boss1LocId = vars.ReadInt(uisli1 + 0x10);
-                                }
-                            }
+exit
+{
+    vars.Exit();
+}
 
-                            if (bossBar2 != IntPtr.Zero) {
-                                IntPtr hsi2 = vars.ReadPtr(bossBar2 + 0x48);
-                                if (hsi2 != IntPtr.Zero) current.boss2Health = vars.ReadInt(hsi2 + 0x28);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+shutdown
+{
+    vars.Shutdown();
+}
 
-        vars.Watch(old, current, "activeScene");
-        vars.Watch(old, current, "level");
-        vars.Watch(old, current, "shortLevel");
-        vars.Watch(old, current, "inputMode");
-        vars.Watch(old, current, "boss1LocId");
-        vars.Watch(old, current, "lootCount");
-        vars.Watch(old, current, "amuletCapacity");
-
-        if (old.lootCount != null && current.lootCount > old.lootCount) {
-            for (int i = old.lootCount; i < current.lootCount; i++) {
-                vars.Log("New Loot Added: index=" + i + ", type=" + current.lootTypes[i]);
-            }
-        }
-    } catch {
-        return false;
-    }
+update
+{
+    return vars.Update();
 }
 
 onStart
 {
-    timer.IsGameTimePaused = true;
-
-    // Refresh all splits when we start the run, none are yet completed
-    vars.CompletedSplits.Clear();
-
-    vars.Log(settings.SplitEnabled);
-    vars.Log(current.isPaused);
-    vars.Log(current.level);
-    vars.Log(current.inputMode);
-    vars.Log(current.playerAction);
-
-    vars.Log(current.boss1LocId);
-    vars.Log(current.boss1Health);
-    vars.Log(current.boss2Health);
+    vars.OnStart();
 }
 
 onReset
 {
-    vars.IGTTicks = 0L;
-    vars.mode = 0;
+    vars.OnReset();
 }
 
 start
 {
-    if (old.activeScene == "UIManager") return false;
-
-    if (current.activeScene == vars.NORMAL_START_SCENE && old.activeScene == vars.NORMAL_START_SCENE) {
-        vars.mode = 1;
-    }
-    else if (current.activeScene == vars.DLC_START_SCENE && old.activeScene != vars.DLC_START_SCENE) {
-        vars.mode = 2;
-    }
-    else if (current.challengeType == 6 && old.challengeState == 2 && current.challengeState == 4 && current.speedrunTimer > 0) {
-        vars.mode = 3;
-    }
-
-    if (vars.mode > 0) {
-        vars.IGTTicks = 0L;
-        return true;
-    }
+    return vars.Start();
 }
 
 reset
 {
-    // Auto-reset only for Divine Trials
-    return (vars.mode == 3 && current.challengeState != 4 && current.challengeState != 8);
+    return vars.Reset();
 }
 
 isLoading
@@ -606,111 +1008,10 @@ isLoading
 
 gameTime
 {
-    long currentTicks = (long)Math.Round(current.speedrunTimer * 10000000.0);
-    long oldTicks = (long)Math.Round(old.speedrunTimer * 10000000.0);
-    long tickDelta = currentTicks - oldTicks;
-
-    if (oldTicks > 0 && tickDelta > 0) {
-        vars.IGTTicks += tickDelta;
-    }
-
-    // IGT doesn't start until cutscene is playing in the opening scene of the respective categories
-    if ((current.activeScene == vars.NORMAL_START_SCENE || (current.activeScene == vars.DLC_START_SCENE && vars.mode == 2)) && current.inputMode == 3) {
-        vars.IGTTicks = 0L;
-    }
-
-    return TimeSpan.FromTicks(vars.IGTTicks);
+    return vars.GameTime();
 }
 
 split
 {
-    if (current.activeScene == vars.MAIN_MENU_SCENE) return false;
-
-    if (vars.mode != 3) {
-        if (settings["abilites"]) {
-            for (int index = 0; index < current.unlockableAbilities.Count; index++) {
-                if (vars.CheckIfAbilityUnlocked(current.unlockableAbilities[index]) && vars.CheckSplit("ability__" + index)) {
-                    return true;
-                }
-            }
-            if (current.isClairvoyanceUnlocked && vars.CheckSplit("clairvoyance")) {
-                return true;
-            }
-        }
-
-        if (settings["collectibles"]) {
-            for (int i = 0; i < current.lootTypes.Count; i++) {
-                int itemType = current.lootTypes[i];
-                if (vars.CheckSplit("loot__" + itemType)) {
-                    return true;
-                }
-            }
-
-            if (settings["amulet_holder"]) {
-                if (current.amuletCapacity > old.amuletCapacity && old.amuletCapacity >= 3) {
-                    if (vars.CompletedSplits.Add("amulet_holder__" + current.amuletCapacity)) {
-                        vars.Log("Completed: amulet_holder (" + current.amuletCapacity + ")");
-                        return true;
-                    }
-                }
-            }
-
-            if (settings["amulets"]) {
-                for (int i = 0; i < current.availableAmulets.Count; i++) {
-                    int stoneId = current.availableAmulets[i];
-                    if (vars.CheckSplit("amulet__" + stoneId)) {
-                        return true;
-                    }
-                }
-            }
-
-            if (settings["divine_trials"]) {
-                if (old.challengeState != 8 && current.challengeState == 8) {
-                    return true;
-                }
-            }
-
-            if (current.inventory != null) {
-                foreach (var kvp in current.inventory) {
-                    int itemKey = kvp.Key;
-                    int curAmount = kvp.Value;
-                    int oldAmount = 0;
-                    if (old.inventory != null && old.inventory.ContainsKey(itemKey)) {
-                        oldAmount = old.inventory[itemKey];
-                    }
-
-                    if (curAmount > oldAmount) {
-                        string keyStr = itemKey.ToString();
-                        if (settings.ContainsKey(keyStr) && settings[keyStr]) {
-                            vars.Log("Item gained: " + keyStr + " (" + oldAmount + " -> " + curAmount + ")");
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (settings["quest"]) {
-            if (old.shortLevel != current.shortLevel && vars.CheckSplit("inlevel_" + current.shortLevel)) return true;
-
-            if (current.level == old.level && vars.CheckSplit("level_action__" + current.level + "__" + current.playerAction)) return true;
-        }
-
-        if (settings["boss"]) {
-            bool bothDead = current.boss1Health <= 0 && current.boss2Health <= 0;
-            bool oneWasAlive = (old.boss1Health > 0 || old.boss2Health > 0);
-            bool playerAlive = current.playerAction != 65 && !old.isPaused;
-            string key = "boss__" + current.boss1LocId + "__" + current.level;
-
-            if (bothDead && oneWasAlive && playerAlive && vars.CheckSplit(key)) return true;
-
-            if (old.playerAction != current.playerAction && vars.CheckSplit("player_action__" + old.playerAction)) return true;
-        }
-    }
-
-    // Divine Trials (IL mode)
-    if (vars.mode == 3 && current.challengeState == 8) {
-        vars.mode = 0;
-        return true;
-    }
+    return vars.Split();
 }
