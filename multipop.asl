@@ -1680,13 +1680,13 @@ startup
         case SoT:
             int sandClouds = (MaxSands - 4) * 8 + SandPieces;
             sandClouds = sandClouds > 0 ? sandClouds : 0;
-            if (SoTSandClouds != (SoTSandClouds = sandClouds))                                      timer.Run.Metadata.SetCustomVariable("sandClouds", SoTSandClouds + " / 48");
+            if (SoTSandClouds != (SoTSandClouds = sandClouds))                                            timer.Run.Metadata.SetCustomVariable("sandClouds", SoTSandClouds + " / 48");
             break;
         case WW:
             bool collectiblesUpdated = false;
-            if (WWStoryGate         != (WWStoryGate         = StoryValue))                          timer.Run.Metadata.SetCustomVariable("storyGate",     WWStoryGate.ToString());
+            if (WWStoryGate         != (WWStoryGate         = StoryValue))                                timer.Run.Metadata.SetCustomVariable("storyGate",     WWStoryGate.ToString());
             if (WWVirtualChestBits  != (WWVirtualChestBits  = ChestBits)  && WWMaskedChestBits  != (WWMaskedChestBits  = WWChestMask  & WWVirtualChestBits)  && (collectiblesUpdated = true))
-                                                                                                    timer.Run.Metadata.SetCustomVariable("chests",        WWCountBits(WWMaskedChestBits)        + " / " + WWMaxChests);
+                                                                                                          timer.Run.Metadata.SetCustomVariable("chests",        WWCountBits(WWMaskedChestBits)        + " / " + WWMaxChests);
             if (WWVirtualWeaponBits != (WWVirtualWeaponBits = WeaponBits) && WWMaskedWeaponBits != (WWMaskedWeaponBits = WWWeaponMask & WWVirtualWeaponBits) && (collectiblesUpdated = true))
             {
                 if (WWMainWeaponBits   != (WWMainWeaponBits   = WWMainWeaponMask   & WWMaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("mainWeapons",   WWCountBits(WWMainWeaponBits)   + " / " + WWMaxMainWeapons);
@@ -1702,7 +1702,7 @@ startup
                 int weapons = WWCountBits(WWMaskedWeaponBits);
                 int total = chests + weapons;
                 string collectiblesText = total + "/" + WWMaxCollectibles + "\u2009-\u2009C:" + chests + ",\u2009W:" + weapons;
-                                                                                                    timer.Run.Metadata.SetCustomVariable("collectibles",  collectiblesText);
+                                                                                                          timer.Run.Metadata.SetCustomVariable("collectibles",  collectiblesText);
             }
             break;
         }

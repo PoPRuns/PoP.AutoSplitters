@@ -1267,9 +1267,9 @@ startup
         UpdateMemory();
 
         bool collectiblesUpdated = false;
-        if (StoryGate         != (StoryGate         = StoryValue))                      timer.Run.Metadata.SetCustomVariable("storyGate",     StoryGate.ToString());
+        if (StoryGate         != (StoryGate         = StoryValue))                            timer.Run.Metadata.SetCustomVariable("storyGate",     StoryGate.ToString());
         if (VirtualChestBits  != (VirtualChestBits  = ChestBits)  && MaskedChestBits  != (MaskedChestBits  = ChestMask  & VirtualChestBits)  && (collectiblesUpdated = true))
-                                                                                        timer.Run.Metadata.SetCustomVariable("chests",        CountBits(MaskedChestBits)        + " / " + MaxChests);
+                                                                                              timer.Run.Metadata.SetCustomVariable("chests",        CountBits(MaskedChestBits)        + " / " + MaxChests);
         if (VirtualWeaponBits != (VirtualWeaponBits = WeaponBits) && MaskedWeaponBits != (MaskedWeaponBits = WeaponMask & VirtualWeaponBits) && (collectiblesUpdated = true))
         {
             if (MainWeaponBits   != (MainWeaponBits   = MainWeaponMask   & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("mainWeapons",   CountBits(MainWeaponBits)   + " / " + MaxMainWeapons);
@@ -1285,7 +1285,7 @@ startup
             int weapons = CountBits(MaskedWeaponBits);
             int total = chests + weapons;
             string collectiblesText = total + "/" + MaxCollectibles + "\u2009-\u2009C:" + chests + ",\u2009W:" + weapons;
-                                                                                        timer.Run.Metadata.SetCustomVariable("collectibles",  collectiblesText);
+                                                                                              timer.Run.Metadata.SetCustomVariable("collectibles",  collectiblesText);
         }
 
         TriggeredEvent = null;
