@@ -1,24 +1,6 @@
-state("PrinceOfPersia_Launcher", "Digital")
-{
-    uint seedPtr  : 0x00B37F64; // pointer to seed object, is non-zero as soon as title screen starts playing
-    int seedCount : 0x00B37F64, 0xDC;
-    float x       : 0x00B30D08, 0x40;
-    float y       : 0x00B30D08, 0x44;
-    float z       : 0x00B30D08, 0x48;
-    uint enemyPtr : 0x00B38130, 0x4E4, 0x444, 0x60, 0x8; // pointer to the object that contains enemy data; is zero if there is no enemy
-    int enemyHp   : 0x00B38130, 0x4E4, 0x444, 0x60, 0x8, 0x250;
-}
+state("PrinceOfPersia_Launcher", "Digital") { }
 
-state("Prince of Persia", "DRM Free")
-{
-    uint seedPtr  : 0x00B37F64;
-    int seedCount : 0x00B37F64, 0xDC;
-    float x       : 0x00B30D08, 0x40;
-    float y       : 0x00B30D08, 0x44;
-    float z       : 0x00B30D08, 0x48;
-    uint enemyPtr : 0x00B38130, 0x4E4, 0x444, 0x60, 0x8;
-    int enemyHp   : 0x00B38130, 0x4E4, 0x444, 0x60, 0x8, 0x250;
-}
+state("Prince of Persia", "DRM Free") { }
 
 state("Prince of Persia", "Unknown") { }
 
@@ -33,25 +15,106 @@ state("Prince of Persia", "Unknown") { }
 // any temporary object that is not needed after startup should be marked with a "GC" comment and set to null before startup finishes
 startup
 {
+    const int NoGame = 0;
+    const int PoP2k8Base = 1;
+    const int PoP2k8Epilogue = 2;
+    const int GameCount = 3;
+
+#region GAME MEMORY
+
+    // =================================================================================================================
+    // ================================================== GAME MEMORY ==================================================
+    // =================================================================================================================
+
+#region 2k8
+
+    // ================================================== 2k8 ==================================================
+
+    int SeedCount = 0, PrevSeedCount = 0; bool SeedCountExists = false, PrevSeedCountExists = false;
+    float PosX = 0f,   PrevPosX = 0f;     bool PosXExists = false,      PrevPosXExists = false;
+    float PosY = 0f,   PrevPosY = 0f;     bool PosYExists = false,      PrevPosYExists = false;
+    float PosZ = 0f,   PrevPosZ = 0f;     bool PosZExists = false,      PrevPosZExists = false;
+    int EnemyHp = 0,   PrevEnemyHp = 0;   bool EnemyHpExists = false,   PrevEnemyHpExists = false;
+#endregion
+
+#region functions
+
+    // ================================================== functions ==================================================
+
+    DeepPointer SeedCountPtr = null;
+    DeepPointer PosXPtr = null;
+    DeepPointer PosYPtr = null;
+    DeepPointer PosZPtr = null;
+    DeepPointer EnemyHpPtr = null;
+
+    Action[] CreatePointers_ = new Action[GameCount];
+
+    CreatePointers_[PoP2k8Base] = () =>
+    {
+        IntPtr moduleBase = game.MainModule.BaseAddress;
+        DeepPointer.DerefType derefType = game.Is64Bit() ? DeepPointer.DerefType.Bit64 : DeepPointer.DerefType.Bit32;
+
+        SeedCountPtr = new DeepPointer(moduleBase + 0xB37F64, derefType, 0xDC);
+        PosXPtr      = new DeepPointer(moduleBase + 0xB30D08, derefType, 0x40);
+        PosYPtr      = new DeepPointer(moduleBase + 0xB30D08, derefType, 0x44);
+        PosZPtr      = new DeepPointer(moduleBase + 0xB30D08, derefType, 0x48);
+        EnemyHpPtr   = new DeepPointer(moduleBase + 0xB38130, derefType, 0x4E4, 0x444, 0x60, 0x8, 0x250);
+    };
+
+    CreatePointers_[PoP2k8Epilogue] = CreatePointers_[PoP2k8Base];
+
+    CreatePointers_[NoGame] = () => { };
+
+    Action CreatePointers = CreatePointers_[NoGame];
+
+    Action[] UpdateMemory_ = new Action[GameCount];
+
+    UpdateMemory_[PoP2k8Base] = () =>
+    {
+        PrevSeedCount = SeedCount; PrevSeedCountExists = SeedCountExists;
+        PrevPosX      = PosX;      PrevPosXExists      = PosXExists;
+        PrevPosY      = PosY;      PrevPosYExists      = PosYExists;
+        PrevPosZ      = PosZ;      PrevPosZExists      = PosZExists;
+        PrevEnemyHp   = EnemyHp;   PrevEnemyHpExists   = EnemyHpExists;
+
+        SeedCountExists = SeedCountPtr.Deref(game, out SeedCount);
+        PosXExists      = PosXPtr     .Deref(game, out PosX);
+        PosYExists      = PosYPtr     .Deref(game, out PosY);
+        PosZExists      = PosZPtr     .Deref(game, out PosZ);
+        EnemyHpExists   = EnemyHpPtr  .Deref(game, out EnemyHp);
+    };
+
+    UpdateMemory_[PoP2k8Epilogue] = UpdateMemory_[PoP2k8Base];
+
+    UpdateMemory_[NoGame] = () => { };
+
+    Action UpdateMemory = UpdateMemory_[NoGame];
+#endregion
+#endregion
+
+#region FUNCTION DEFINITIONS
+
     // ==========================================================================================================================
     // ================================================== FUNCTION DEFINITIONS ==================================================
     // ==========================================================================================================================
 
+#region coordinate checks
+
     // ================================================== coordinate checks ==================================================
 
     Func<float, float, float, bool> InBounds = (min, max, coord) => coord >= min && coord <= max;
-    Func<float, float, bool> InXBoundsOld = (min, max) => old.x >= min && old.x <= max;
-    Func<float, float, bool> InYBoundsOld = (min, max) => old.y >= min && old.y <= max;
-    Func<float, float, bool> InZBoundsOld = (min, max) => old.z >= min && old.z <= max;
-    Func<float, float, bool> InXBoundsCurrent = (min, max) => current.x >= min && current.x <= max;
-    Func<float, float, bool> InYBoundsCurrent = (min, max) => current.y >= min && current.y <= max;
-    Func<float, float, bool> InZBoundsCurrent = (min, max) => current.z >= min && current.z <= max;
-    Func<float, float, bool> InXBoundsOldOnly = (min, max) => old.x >= min && old.x <= max && !(current.x >= min && current.x <= max);
-    Func<float, float, bool> InYBoundsOldOnly = (min, max) => old.y >= min && old.y <= max && !(current.y >= min && current.y <= max);
-    Func<float, float, bool> InZBoundsOldOnly = (min, max) => old.z >= min && old.z <= max && !(current.z >= min && current.z <= max);
-    Func<float, float, bool> InXBoundsCurrentOnly = (min, max) => !(old.x >= min && old.x <= max) && current.x >= min && current.x <= max;
-    Func<float, float, bool> InYBoundsCurrentOnly = (min, max) => !(old.y >= min && old.y <= max) && current.y >= min && current.y <= max;
-    Func<float, float, bool> InZBoundsCurrentOnly = (min, max) => !(old.z >= min && old.z <= max) && current.z >= min && current.z <= max;
+    Func<float, float, bool> InXBoundsOld = (min, max) => PrevPosX >= min && PrevPosX <= max;
+    Func<float, float, bool> InYBoundsOld = (min, max) => PrevPosY >= min && PrevPosY <= max;
+    Func<float, float, bool> InZBoundsOld = (min, max) => PrevPosZ >= min && PrevPosZ <= max;
+    Func<float, float, bool> InXBoundsCurrent = (min, max) => PosX >= min && PosX <= max;
+    Func<float, float, bool> InYBoundsCurrent = (min, max) => PosY >= min && PosY <= max;
+    Func<float, float, bool> InZBoundsCurrent = (min, max) => PosZ >= min && PosZ <= max;
+    Func<float, float, bool> InXBoundsOldOnly = (min, max) => PrevPosX >= min && PrevPosX <= max && !(PosX >= min && PosX <= max);
+    Func<float, float, bool> InYBoundsOldOnly = (min, max) => PrevPosY >= min && PrevPosY <= max && !(PosY >= min && PosY <= max);
+    Func<float, float, bool> InZBoundsOldOnly = (min, max) => PrevPosZ >= min && PrevPosZ <= max && !(PosZ >= min && PosZ <= max);
+    Func<float, float, bool> InXBoundsCurrentOnly = (min, max) => !(PrevPosX >= min && PrevPosX <= max) && PosX >= min && PosX <= max;
+    Func<float, float, bool> InYBoundsCurrentOnly = (min, max) => !(PrevPosY >= min && PrevPosY <= max) && PosY >= min && PosY <= max;
+    Func<float, float, bool> InZBoundsCurrentOnly = (min, max) => !(PrevPosZ >= min && PrevPosZ <= max) && PosZ >= min && PosZ <= max;
 
     Func<float, float, float, float, float, float, float, float, float, bool> InXyzBounds = (xMin, xMax, yMin, yMax, zMin, zMax, x, y, z)
     =>
@@ -61,71 +124,71 @@ startup
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsOld = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        old.x >= xMin && old.x <= xMax &&
-        old.y >= yMin && old.y <= yMax &&
-        old.z >= zMin && old.z <= zMax;
+        PrevPosX >= xMin && PrevPosX <= xMax &&
+        PrevPosY >= yMin && PrevPosY <= yMax &&
+        PrevPosZ >= zMin && PrevPosZ <= zMax;
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsCurrent = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        current.x >= xMin && current.x <= xMax &&
-        current.y >= yMin && current.y <= yMax &&
-        current.z >= zMin && current.z <= zMax;
+        PosX >= xMin && PosX <= xMax &&
+        PosY >= yMin && PosY <= yMax &&
+        PosZ >= zMin && PosZ <= zMax;
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsOldOnly = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        old.x >= xMin && old.x <= xMax &&
-        old.y >= yMin && old.y <= yMax &&
-        old.z >= zMin && old.z <= zMax &&
-        !(current.x >= xMin && current.x <= xMax &&
-          current.y >= yMin && current.y <= yMax &&
-          current.z >= zMin && current.z <= zMax);
-    
+        PrevPosX >= xMin && PrevPosX <= xMax &&
+        PrevPosY >= yMin && PrevPosY <= yMax &&
+        PrevPosZ >= zMin && PrevPosZ <= zMax &&
+        !(PosX >= xMin && PosX <= xMax &&
+          PosY >= yMin && PosY <= yMax &&
+          PosZ >= zMin && PosZ <= zMax);
+
     Func<float, float, float, float, float, float, bool> InXyzBoundsCurrentOnly = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        !(old.x >= xMin && old.x <= xMax &&
-          old.y >= yMin && old.y <= yMax &&
-          old.z >= zMin && old.z <= zMax) &&
-        current.x >= xMin && current.x <= xMax &&
-        current.y >= yMin && current.y <= yMax &&
-        current.z >= zMin && current.z <= zMax;
+        !(PrevPosX >= xMin && PrevPosX <= xMax &&
+          PrevPosY >= yMin && PrevPosY <= yMax &&
+          PrevPosZ >= zMin && PrevPosZ <= zMax) &&
+        PosX >= xMin && PosX <= xMax &&
+        PosY >= yMin && PosY <= yMax &&
+        PosZ >= zMin && PosZ <= zMax;
 
     Func<float, float, float, bool> InRange = (targ, range, coord) => coord >= targ - range && coord <= targ + range;
-    Func<float, float, bool> InXRangeOld = (targ, range) => old.x >= targ - range && old.x <= targ + range;
-    Func<float, float, bool> InYRangeOld = (targ, range) => old.y >= targ - range && old.y <= targ + range;
-    Func<float, float, bool> InZRangeOld = (targ, range) => old.z >= targ - range && old.z <= targ + range;
-    Func<float, float, bool> InXRangeCurrent = (targ, range) => current.x >= targ - range && current.x <= targ + range;
-    Func<float, float, bool> InYRangeCurrent = (targ, range) => current.y >= targ - range && current.y <= targ + range;
-    Func<float, float, bool> InZRangeCurrent = (targ, range) => current.z >= targ - range && current.z <= targ + range;
-    Func<float, float, bool> InXRangeOldOnly = (targ, range) => old.x >= targ - range && old.x <= targ + range && !(current.x >= targ - range && current.x <= targ + range);
-    Func<float, float, bool> InYRangeOldOnly = (targ, range) => old.y >= targ - range && old.y <= targ + range && !(current.y >= targ - range && current.y <= targ + range);
-    Func<float, float, bool> InZRangeOldOnly = (targ, range) => old.z >= targ - range && old.z <= targ + range && !(current.z >= targ - range && current.z <= targ + range);
-    Func<float, float, bool> InXRangeCurrentOnly = (targ, range) => !(old.x >= targ - range && old.x <= targ + range) && current.x >= targ - range && current.x <= targ + range;
-    Func<float, float, bool> InYRangeCurrentOnly = (targ, range) => !(old.y >= targ - range && old.y <= targ + range) && current.y >= targ - range && current.y <= targ + range;
-    Func<float, float, bool> InZRangeCurrentOnly = (targ, range) => !(old.z >= targ - range && old.z <= targ + range) && current.z >= targ - range && current.z <= targ + range;
+    Func<float, float, bool> InXRangeOld = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range;
+    Func<float, float, bool> InYRangeOld = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range;
+    Func<float, float, bool> InZRangeOld = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range;
+    Func<float, float, bool> InXRangeCurrent = (targ, range) => PosX >= targ - range && PosX <= targ + range;
+    Func<float, float, bool> InYRangeCurrent = (targ, range) => PosY >= targ - range && PosY <= targ + range;
+    Func<float, float, bool> InZRangeCurrent = (targ, range) => PosZ >= targ - range && PosZ <= targ + range;
+    Func<float, float, bool> InXRangeOldOnly = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range && !(PosX >= targ - range && PosX <= targ + range);
+    Func<float, float, bool> InYRangeOldOnly = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range && !(PosY >= targ - range && PosY <= targ + range);
+    Func<float, float, bool> InZRangeOldOnly = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range && !(PosZ >= targ - range && PosZ <= targ + range);
+    Func<float, float, bool> InXRangeCurrentOnly = (targ, range) => !(PrevPosX >= targ - range && PrevPosX <= targ + range) && PosX >= targ - range && PosX <= targ + range;
+    Func<float, float, bool> InYRangeCurrentOnly = (targ, range) => !(PrevPosY >= targ - range && PrevPosY <= targ + range) && PosY >= targ - range && PosY <= targ + range;
+    Func<float, float, bool> InZRangeCurrentOnly = (targ, range) => !(PrevPosZ >= targ - range && PrevPosZ <= targ + range) && PosZ >= targ - range && PosZ <= targ + range;
 
     Func<float, float, float, bool> InXyRangeOld = (xTarg, yTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range;
-    
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range;
+
     Func<float, float, float, bool> InXyRangeCurrent = (xTarg, yTarg, range)
     =>
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range;
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range;
 
     Func<float, float, float, bool> InXyRangeOldOnly = (xTarg, yTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range &&
-        !(current.x >= xTarg - range && current.x <= xTarg + range &&
-          current.y >= yTarg - range && current.y <= yTarg + range);
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+        !(PosX >= xTarg - range && PosX <= xTarg + range &&
+          PosY >= yTarg - range && PosY <= yTarg + range);
 
     Func<float, float, float, bool> InXyRangeCurrentOnly = (xTarg, yTarg, range)
     =>
-        !(old.x >= xTarg - range && old.x <= xTarg + range &&
-          old.y >= yTarg - range && old.y <= yTarg + range) &&
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range;
+        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range) &&
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range;
 
     Func<float, float, float, float, float, float, float, bool> InXyzRange = (xTarg, yTarg, zTarg, range, x, y, z)
     =>
@@ -135,69 +198,69 @@ startup
 
     Func<float, float, float, float, bool> InXyzRangeOld = (xTarg, yTarg, zTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range &&
-        old.z >= zTarg - range && old.z <= zTarg + range;
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range;
 
     Func<float, float, float, float, bool> InXyzRangeCurrent = (xTarg, yTarg, zTarg, range)
     =>
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range &&
-        current.z >= zTarg - range && current.z <= zTarg + range;
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range &&
+        PosZ >= zTarg - range && PosZ <= zTarg + range;
 
     Func<float, float, float, float, bool> InXyzRangeOldOnly = (xTarg, yTarg, zTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range &&
-        old.z >= zTarg - range && old.z <= zTarg + range &&
-        !(current.x >= xTarg - range && current.x <= xTarg + range &&
-          current.y >= yTarg - range && current.y <= yTarg + range &&
-          current.z >= zTarg - range && current.z <= zTarg + range);
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range &&
+        !(PosX >= xTarg - range && PosX <= xTarg + range &&
+          PosY >= yTarg - range && PosY <= yTarg + range &&
+          PosZ >= zTarg - range && PosZ <= zTarg + range);
 
     Func<float, float, float, float, bool> InXyzRangeCurrentOnly = (xTarg, yTarg, zTarg, range)
     =>
-        !(old.x >= xTarg - range && old.x <= xTarg + range &&
-          old.y >= yTarg - range && old.y <= yTarg + range &&
-          old.z >= zTarg - range && old.z <= zTarg + range) &&
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range &&
-        current.z >= zTarg - range && current.z <= zTarg + range;
+        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+          PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range) &&
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range &&
+        PosZ >= zTarg - range && PosZ <= zTarg + range;
 
     Func<float, float, float, float, float, float, float, float, bool> InXyZRange = (xTarg, yTarg, zTarg, xyRange, zRange, x, y, z)
     =>
         x >= xTarg - xyRange && x <= xTarg + xyRange &&
         y >= yTarg - xyRange && y <= yTarg + xyRange &&
         z >= zTarg - zRange && z <= zTarg + zRange;
-    
+
     Func<float, float, float, float, float, bool> InXyZRangeOld = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        old.x >= xTarg - xyRange && old.x <= xTarg + xyRange &&
-        old.y >= yTarg - xyRange && old.y <= yTarg + xyRange &&
-        old.z >= zTarg - zRange && old.z <= zTarg + zRange;
-    
+        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
+        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
+        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange;
+
     Func<float, float, float, float, float, bool> InXyZRangeCurrent = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        current.x >= xTarg - xyRange && current.x <= xTarg + xyRange &&
-        current.y >= yTarg - xyRange && current.y <= yTarg + xyRange &&
-        current.z >= zTarg - zRange && current.z <= zTarg + zRange;
+        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
+        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
+        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
 
     Func<float, float, float, float, float, bool> InXyZRangeOldOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        old.x >= xTarg - xyRange && old.x <= xTarg + xyRange &&
-        old.y >= yTarg - xyRange && old.y <= yTarg + xyRange &&
-        old.z >= zTarg - zRange && old.z <= zTarg + zRange &&
-        !(current.x >= xTarg - xyRange && current.x <= xTarg + xyRange &&
-          current.y >= yTarg - xyRange && current.y <= yTarg + xyRange &&
-          current.z >= zTarg - zRange && current.z <= zTarg + zRange);
+        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
+        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
+        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange &&
+        !(PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
+          PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
+          PosZ >= zTarg - zRange && PosZ <= zTarg + zRange);
 
     Func<float, float, float, float, float, bool> InXyZRangeCurrentOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        !(old.x >= xTarg - xyRange && old.x <= xTarg + xyRange &&
-          old.y >= yTarg - xyRange && old.y <= yTarg + xyRange &&
-          old.z >= zTarg - zRange && old.z <= zTarg + zRange) &&
-        current.x >= xTarg - xyRange && current.x <= xTarg + xyRange &&
-        current.y >= yTarg - xyRange && current.y <= yTarg + xyRange &&
-        current.z >= zTarg - zRange && current.z <= zTarg + zRange;
+        !(PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
+          PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
+          PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange) &&
+        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
+        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
+        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
 
     Func<float, float, float, float, float, float, bool> InXyzExact = (xTarg, yTarg, zTarg, x, y, z)
     =>
@@ -207,62 +270,65 @@ startup
 
     Func<float, float, float, bool> InXyzExactOld = (xTarg, yTarg, zTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y &&
-        zTarg == old.z;
-        
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY &&
+        zTarg == PrevPosZ;
+
     Func<float, float, float, bool> InXyzExactCurrent = (xTarg, yTarg, zTarg)
     =>
-        xTarg == current.x &&
-        yTarg == current.y &&
-        zTarg == current.z;
-    
+        xTarg == PosX &&
+        yTarg == PosY &&
+        zTarg == PosZ;
+
     Func<float, float, float, bool> InXyzExactOldOnly = (xTarg, yTarg, zTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y &&
-        zTarg == old.z &&
-        !(xTarg == current.x &&
-          yTarg == current.y &&
-          zTarg == current.z);
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY &&
+        zTarg == PrevPosZ &&
+        !(xTarg == PosX &&
+          yTarg == PosY &&
+          zTarg == PosZ);
 
     Func<float, float, float, bool> InXyzExactCurrentOnly = (xTarg, yTarg, zTarg)
     =>
-        !(xTarg == old.x &&
-          yTarg == old.y &&
-          zTarg == old.z) &&
-        xTarg == current.x &&
-        yTarg == current.y &&
-        zTarg == current.z;
-    
+        !(xTarg == PrevPosX &&
+          yTarg == PrevPosY &&
+          zTarg == PrevPosZ) &&
+        xTarg == PosX &&
+        yTarg == PosY &&
+        zTarg == PosZ;
+
     Func<float, float, float, float, bool> InXyExact = (xTarg, yTarg, x, y)
     =>
         xTarg == x &&
         yTarg == y;
-    
+
     Func<float, float, bool> InXyExactOld = (xTarg, yTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y;
-        
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY;
+
     Func<float, float, bool> InXyExactCurrent = (xTarg, yTarg)
     =>
-        xTarg == current.x &&
-        yTarg == current.y;
-    
+        xTarg == PosX &&
+        yTarg == PosY;
+
     Func<float, float, bool> InXyExactOldOnly = (xTarg, yTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y &&
-        !(xTarg == current.x &&
-          yTarg == current.y);
-    
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY &&
+        !(xTarg == PosX &&
+          yTarg == PosY);
+
     Func<float, float, bool> InXyExactCurrentOnly = (xTarg, yTarg)
     =>
-        !(xTarg == old.x &&
-          yTarg == old.y) &&
-        xTarg == current.x &&
-        yTarg == current.y;
+        !(xTarg == PrevPosX &&
+          yTarg == PrevPosY) &&
+        xTarg == PosX &&
+        yTarg == PosY;
+#endregion
+
+#region runtime hash code computations
 
     // ================================================== runtime hash code computations ==================================================
 
@@ -279,11 +345,14 @@ startup
     Func<int> GetXyzHashCodeCurrent = () =>
     {
         uint hash = XyzSeed;
-        hash = hash * FnvPrime + (uint)(int)Math.Floor(current.x / BucketSize);
-        hash = hash * FnvPrime + (uint)(int)Math.Floor(current.y / BucketSize);
-        hash = hash * FnvPrime + (uint)(int)Math.Floor(current.z / BucketSize);
+        hash = hash * FnvPrime + (uint)(int)Math.Floor(PosX / BucketSize);
+        hash = hash * FnvPrime + (uint)(int)Math.Floor(PosY / BucketSize);
+        hash = hash * FnvPrime + (uint)(int)Math.Floor(PosZ / BucketSize);
         return (int)hash;
     };
+#endregion
+
+#region one-time hash code computations
 
     // ================================================== one-time hash code computations ==================================================
 
@@ -340,6 +409,9 @@ startup
     Func<float, float, float, float, int[]> HashXyzRange = (x, y, z, range) => HashXyzBounds(x - range, x + range, y - range, y + range, z - range, z + range);
     Func<float, float, float, float, float, int[]> HashXyZRange = (x, y, z, xyRange, zRange) => HashXyzBounds(x - xyRange, x + xyRange, y - xyRange, y + xyRange, z - zRange, z + zRange);
     Func<float, float, float, int[]> HashXyzExact = (x, y, z) => HashXyzBounds(x, x, y, y, z, z);
+#endregion
+
+#region startup functions and helper variables
 
     // ================================================== startup functions and helper variables ==================================================
 
@@ -354,16 +426,11 @@ startup
         settings.Add(slug, @default, description, parentSlug);
         settings.SetToolTip(slug, toolTip);
     };
-    
+
     const int StartEvent = 0;
     const int ResetEvent = 1;
     const int SplitEvent = 2;
     const int MiscEvent = 3;
-
-    const int NoGame = 0;
-    const int PoP2k8Base = 1;
-    const int PoP2k8Epilogue = 2;
-    const int GameCount = 3; // <---------------------------------------------------------------------------------------------------- game-specific (and AddEvent overloads, GetGameTypeString below)
 
     // Key: EventSlug; Value: Event
     var eventMaps = new Dictionary<string, Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>[GameCount]; // GC
@@ -371,7 +438,7 @@ startup
         eventMaps[i] = new Dictionary<string, Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>();
     var events = new Dictionary<string, Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>(); // GC
     Action<bool> emptyPostAction = _ => { };
-    Action<int, string, List<string>, int[], Func<bool>, Action<bool>, int> AddEventBase =
+    Action<int, string, List<string>, int[], Func<bool>, Action<bool>, int> AddEventBase = // <------------------------------------------------- functions below are game-specific
         (eventType, slug, settingSlugs, hashCodes, condition, postAction, gameType) =>
     {
         if (events.ContainsKey(slug))
@@ -387,7 +454,7 @@ startup
 
     Action<int, string, List<string>, int[], Func<bool>> AddEventE = (eventType, slug, settingSlugs, hashCodes, condition)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, emptyPostAction, PoP2k8Epilogue);
-    
+
     Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEventB_ = 
         (eventType, slug, settingSlugs, hashCodes, condition, postAction)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, postAction, PoP2k8Base);
@@ -395,7 +462,7 @@ startup
     Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEventE_ =
         (eventType, slug, settingSlugs, hashCodes, condition, postAction)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, postAction, PoP2k8Epilogue);
-    
+
     Func<int, string> GetEventString = eventType =>
     {
         switch (eventType)
@@ -418,6 +485,9 @@ startup
         default:             return "UnknownGame";
         }
     };
+#endregion
+
+#region runtime functions and helper variables
 
     // ================================================== runtime functions and helper variables ==================================================
 
@@ -439,6 +509,8 @@ startup
         CurrentGame = gameType;
         EventHashMap = EventHashMaps[gameType];
         OtherEvents = OtherEventLists[gameType];
+        CreatePointers = CreatePointers_[gameType];
+        UpdateMemory = UpdateMemory_[gameType];
         print("Configuration for " + GetGameTypeString(gameType) + " done.");
     };
 
@@ -482,6 +554,9 @@ startup
             OnReset(); // and then start won't work even when it does get enabled; so we manually simulate a reset condition to clear CompletedEvents
         return eventSetting;
     };
+#endregion
+
+#region game-specific functions and helper variables
 
     // ================================================== game-specific functions and helper variables ==================================================
 
@@ -490,45 +565,51 @@ startup
     const float SeedRange = 5f;
     Func<float, float, float, bool> IsSeedGet = (xTarg, yTarg, zTarg)
     =>
-        current.seedCount == old.seedCount + 1 &&
-        current.x >= xTarg - SeedRange && current.x <= xTarg + SeedRange &&
-        current.y >= yTarg - SeedRange && current.y <= yTarg + SeedRange &&
-        current.z >= zTarg - SeedRange && current.z <= zTarg + SeedRange;
-    
+        SeedCount == PrevSeedCount + 1 &&
+        PosX >= xTarg - SeedRange && PosX <= xTarg + SeedRange &&
+        PosY >= yTarg - SeedRange && PosY <= yTarg + SeedRange &&
+        PosZ >= zTarg - SeedRange && PosZ <= zTarg + SeedRange;
+
     // this is the moment the combat state finishes and the enemy HP bar disappears
     const float CombatRangeXy = 30f;
     const float CombatRangeZMinus = 2f;
     const float CombatRangeZPlus = 6f;
     Func<float, float, float, bool> IsCombatFin = (xTarg, yTarg, zTarg)
     =>
-        old.enemyPtr != 0 && current.enemyPtr == 0 &&
-        current.x >= xTarg - CombatRangeXy && current.x <= xTarg + CombatRangeXy &&
-        current.y >= yTarg - CombatRangeXy && current.y <= yTarg + CombatRangeXy &&
-        current.z >= zTarg - CombatRangeZMinus && current.z <= zTarg + CombatRangeZPlus;
-    
+        PrevEnemyHpExists && !EnemyHpExists &&
+        PosX >= xTarg - CombatRangeXy && PosX <= xTarg + CombatRangeXy &&
+        PosY >= yTarg - CombatRangeXy && PosY <= yTarg + CombatRangeXy &&
+        PosZ >= zTarg - CombatRangeZMinus && PosZ <= zTarg + CombatRangeZPlus;
+
     // this is the moment the enemy's HP goes to 0, but while we are still in combat state (assuming these two things overlap)
     // useful for Shapeshifter fights that have the teleport glitch, as the IsCombatFin split would reveal when a user can jump safely and would constitute memory viewing during the run
     //      which is against the rules
     Func<float, float, float, bool> IsEnemyHp0 = (xTarg, yTarg, zTarg)
     =>
-        old.enemyHp > 0 && current.enemyPtr != 0 && current.enemyHp == 0 &&
-        current.x >= xTarg - CombatRangeXy && current.x <= xTarg + CombatRangeXy &&
-        current.y >= yTarg - CombatRangeXy && current.y <= yTarg + CombatRangeXy &&
-        current.z >= zTarg - CombatRangeZMinus && current.z <= zTarg + CombatRangeZPlus;
-    
+        PrevEnemyHp > 0 && EnemyHpExists && EnemyHp == 0 &&
+        PosX >= xTarg - CombatRangeXy && PosX <= xTarg + CombatRangeXy &&
+        PosY >= yTarg - CombatRangeXy && PosY <= yTarg + CombatRangeXy &&
+        PosZ >= zTarg - CombatRangeZMinus && PosZ <= zTarg + CombatRangeZPlus;
+
     Func<float, float, float, int[]> HashSeed = (x, y, z) => HashXyzRange(x, y, z, SeedRange);
     Func<float, float, float, int[]> HashCombat = (x, y, z) => HashXyzBounds(x - CombatRangeXy, x + CombatRangeXy, y - CombatRangeXy, y + CombatRangeXy, z - CombatRangeZMinus, z + CombatRangeZPlus);
-    
+#endregion
+#endregion
+
+#region CONFIGURATION
+
     // ===================================================================================================================
     // ================================================== CONFIGURATION ==================================================
     // ===================================================================================================================
+
+#region settings
 
     // ================================================== settings ==================================================
 
     //Default:bool    Slug:string            EventSlugs:List<string>                   Description:string                               ToolTip:string?                                                   ParentSlug:string?
     AddSetting(true,  "baseGame",            new List<string> {},                      "Base Game",                                     null,                                                             null);
     AddSetting(false, "epilogue",            new List<string> {},                      "Epilogue",                                      null,                                                             null);
-    
+
     AddSetting(true,  "specialEvents",       new List<string> {},                      "Split on scripted game events",                 null,                                                             "baseGame");
     AddSetting(true,  "combatEvents",        new List<string> {},                      "Split on defeating enemies in specific levels", null,                                                             "baseGame");
     AddSetting(true,  "anyStandard",         new List<string> {},                      "Splits specific to the Any% (Standard) route",  null,                                                             "baseGame");
@@ -630,6 +711,9 @@ startup
     AddSetting(true,  "EShapeshifter4",      new List<string> {"EShapeshifter4"},      "Shapeshifter 4",                                "Splits on finishing the Shapeshifter 4 fight",                   "epilogue");
     AddSetting(true,  "EDad4",               new List<string> {"EDad4"},               "Dad 4",                                         "Splits on finishing the Dad 4 fight",                            "epilogue");
     AddSetting(true,  "EBallroom",           new List<string> {"EBallroom"},           "Ballroom",                                      "Splits on finishing the Epilogue",                               "epilogue");
+#endregion
+
+#region events
 
     // ================================================== events ==================================================
 
@@ -649,7 +733,7 @@ startup
 
     (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "CollapsingBridge",    new List<string> {},           HashXyzRange(x,y,z,range),        () => InXyzRangeCurrent(x, y, z, range))) (-310.25f, -241.0f, -30.2f, 0.2f);
     (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "PreDad1",             new List<string> {},           HashXyzRange(x,y,z,range),        () => InXyzRangeCurrent(x, y, z, range))) (4f, -388.6f, -40f, 2f);
-    (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "ThiccCutscene",       new List<string> {},           HashXyzRange(x,y,z,range),        () => CompletedEvents.Contains("Dad1") && old.y < -238f && InXyzRangeCurrent(x, y, z, range))) (6f, -233.5f, -33f, 2f);
+    (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "ThiccCutscene",       new List<string> {},           HashXyzRange(x,y,z,range),        () => CompletedEvents.Contains("Dad1") && PrevPosY < -238f && InXyzRangeCurrent(x, y, z, range))) (6f, -233.5f, -33f, 2f);
     (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "RedPlate",            new List<string> {},           HashXyzRange(x,y,z,range),        () => InXyzRangeCurrent(x, y, z, range))) (-55f, -447f, -180f, 2f);
     (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "BluePlate",           new List<string> {},           HashXyzRange(x,y,z,range),        () => InXyzRangeCurrent(x, y, z, range))) (45f, -456f, -180f, 2f);
     (actionXyzRange=(x,y,z,range)        => AddEventB(SplitEvent, "YellowPlate",         new List<string> {},           HashXyzRange(x,y,z,range),        () => InXyzRangeCurrent(x, y, z, range))) (-156f, -413f, -180f, 2f);
@@ -747,12 +831,18 @@ startup
     (actionXyz=(x,y,z)                   => AddEventE(SplitEvent, "EShapeshifter4",      new List<string> {},           HashCombat(x,y,z),                () => IsEnemyHp0(x, y, z))) (920f, 76f, -104f);
     (actionXyz=(x,y,z)                   => AddEventE(SplitEvent, "EDad4",               new List<string> {},           HashCombat(x,y,z),                () => IsCombatFin(x, y, z))) (1105f, 43f, -140f);
     (actionXyzRange=(x,y,z,range)        => AddEventE(SplitEvent, "EBallroom",           new List<string> {},           HashXyzRange(x,y,z,range),        () => InXyzRangeCurrent(x, y, z, range))) (1247.5f, 43f, -55.8f, 0.1f);
+#endregion
+#endregion
+
+#region STARTUP SCRIPT
 
     // ====================================================================================================================
     // ================================================== STARTUP SCRIPT ==================================================
     // ====================================================================================================================
 
     refreshRate = 120;
+
+#region apply configured setting-event links
 
     // ================================================== apply configured setting-event links ==================================================
 
@@ -802,6 +892,9 @@ startup
         setting.Item3.TrimExcess();
         slugsTemp.Clear();
     }
+#endregion
+
+#region apply configured events
 
     // ================================================== apply configured events ==================================================
 
@@ -832,12 +925,15 @@ startup
     //      to the actual desired size and reduce memory usage from these lists by almost 4 times
     foreach (var bucket in EventHashMaps.SelectMany(eventMap => eventMap.Values))
         bucket.TrimExcess();
-    
+
     foreach (var bucket in OtherEventLists)
         bucket.TrimExcess();
 
     // allocate a large enough capacity at startup so that the CompletedEvents hashset does not need to be reallocated as it grows during runtime
     CompletedEvents = new HashSet<string>(events.Count);
+#endregion
+
+#region debug
 
     // ================================================== debug ==================================================
 
@@ -877,7 +973,7 @@ startup
     foreach (string settingSlug in settingsWithNoEvents)
         infoBuilder.AppendLine("\t" + settingSlug);
     infoBuilder.AppendLine();
-    
+
     infoBuilder.AppendLine("Events with no settings: (total=" + eventsWithNoSettings.Count + ")");
     foreach (string eventSlug in eventsWithNoSettings)
         infoBuilder.AppendLine("\t" + eventSlug);
@@ -892,7 +988,7 @@ startup
     {
         if (myGameType == NoGame)
             continue;
-        
+
         infoBuilder.AppendLine(GetGameTypeString(myGameType) + ":");
         infoBuilder.AppendLine();
 
@@ -956,6 +1052,9 @@ startup
     }
 
     print(infoBuilder.ToString());
+#endregion
+
+#region timing method prompt
 
     // ================================================== timing method prompt ==================================================
 
@@ -969,6 +1068,9 @@ startup
         if (mbox == DialogResult.Yes)
             timer.CurrentTimingMethod = TimingMethod.RealTime;
     }
+#endregion
+
+#region cleanup
 
     // ================================================== cleanup ==================================================
 
@@ -982,28 +1084,62 @@ startup
     eventsWithNoSettings = null;
 
     GC.Collect();
+#endregion
+#endregion
+
+#region RUNTIME ACTIONS
 
     // =====================================================================================================================
     // ================================================== RUNTIME ACTIONS ==================================================
     // =====================================================================================================================
 
+#region init
+
     // ================================================== init ==================================================
 
-    Action<ExpandoObject, ExpandoObject, object, Process> Init = (newOld, newCurrent, newSettings, newGame) =>
+    Func<object, Process, string> Init = (newSettings, newGame) =>
     {
-        old = newOld;
-        current = newCurrent;
         settings = newSettings;
         game = newGame;
 
+        if (game.ProcessName == "PrinceOfPersia_Launcher")
+            version = "Digital";
+        else
+        {
+            string MD5Hash;
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                using (var s = File.Open(modules.First().FileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    MD5Hash = md5.ComputeHash(s).Select(x => x.ToString("X2")).Aggregate((a, b) => a + b);
+
+            switch (MD5Hash)
+            {
+            case "445CC13490EC170E1C281E9357FF3E52": version = "DRM Free"; break;
+            default: version = "Unknown"; break;
+            }
+        }
+
+        if (version != "Unknown") // there is no memory layout for unknown versions of the game
+        {
+            ConfigureGameType(PoP2k8Base);
+            CreatePointers();
+        }
+
         GameTypeUpdateRequired = true;
+
+        return version;
     };
     vars.Init = Init;
+#endregion
+
+#region exit
 
     // ================================================== exit ==================================================
 
     Action Exit = () => ConfigureGameType(NoGame);
     vars.Exit = Exit;
+#endregion
+
+#region onReset
 
     // ================================================== onReset ==================================================
 
@@ -1013,15 +1149,18 @@ startup
         print("CompletedEvents cleared.");
     };
     vars.OnReset = OnReset;
+#endregion
+
+#region update
 
     // ================================================== update ==================================================
 
     var EmptyEventList = new List<Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>();
-    Func<ExpandoObject, bool> Update = newOld =>
+    Func<bool> Update = () =>
     {
-        old = newOld;
+        UpdateMemory();
 
-        if (GameTypeUpdateRequired && current.seedPtr != 0)
+        if (GameTypeUpdateRequired && SeedCountExists)
         {
             int gameType = game.MainWindowTitle.ToLower().Contains("reenergized") ? PoP2k8Epilogue : PoP2k8Base;
             ConfigureGameType(gameType);
@@ -1033,7 +1172,7 @@ startup
         List<Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>> localXyzEvents;
         EventHashMap.TryGetValue(xyzHashCode, out localXyzEvents);
         localXyzEvents = localXyzEvents ?? EmptyEventList;
-        
+
         // print local events:
         //if (localXyzEvents.Count > 0) print("xyz: " + string.Join(", ", localXyzEvents.Select(@event => @event.Item2)));
 
@@ -1050,16 +1189,25 @@ startup
         return true;
     };
     vars.Update = Update;
+#endregion
+
+#region start
 
     // ================================================== start ==================================================
 
     Func<bool> Start = () => CheckEvent(StartEvent);
     vars.Start = Start;
+#endregion
+
+#region reset
 
     // ================================================== reset ==================================================
 
     Func<bool> Reset = () => CheckEvent(ResetEvent);
     vars.Reset = Reset;
+#endregion
+
+#region split
 
     // ================================================== split ==================================================
 
@@ -1069,31 +1217,15 @@ startup
         return CheckEvent(SplitEvent);
     };
     vars.Split = Split;
-
-    // ====================================================================================================
+#endregion
+#endregion
 
     print("pop_2008.asl " + DateTime.Now.ToString());
 }
 
 init
 {
-    if (game.ProcessName == "PrinceOfPersia_Launcher")
-        version = "Digital";
-    else
-    {
-        string MD5Hash;
-        using (var md5 = System.Security.Cryptography.MD5.Create())
-            using (var s = File.Open(modules.First().FileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                MD5Hash = md5.ComputeHash(s).Select(x => x.ToString("X2")).Aggregate((a, b) => a + b);
-
-        switch (MD5Hash)
-        {
-        case "445CC13490EC170E1C281E9357FF3E52": version = "DRM Free"; break;
-        default: version = "Unknown"; break;
-        }
-    }
-
-    vars.Init(old, current, settings, game);
+    version = vars.Init(settings, game);
 }
 
 exit
@@ -1109,7 +1241,7 @@ onReset
 // note that the update block - along with every other block except startup and shutdown - does not run when LiveSplit is not hooked to any game process
 update
 {
-    return vars.Update(old);
+    return vars.Update();
 }
 
 start

@@ -1,41 +1,4 @@
-state("POP2")
-{
-    // This variable is 0 during gameplay, 1 in cutscenes, 2 when a cutscene ends
-    int cutscene        : 0x9665D0, 0x18, 0x4, 0x48, 0xE0;
-
-    // Story counter/gate/value
-    int storyValue      : 0x523578;
-
-    // A value that changes reliably depending on which weapon you pick up
-    int secondaryWeapon : 0x53F8F0, 0x4, 0x164, 0xC, 0x364;
-
-    // The address used for most bosses' health
-    int bossHealth      : 0x90C418, 0x18, 0x4, 0x48, 0x198;
-
-    // The Prince's coords
-    float x             : 0x90C414, 0x18, 0x0, 0x4, 0x20, 0x30;
-    float y             : 0x90C414, 0x18, 0x0, 0x4, 0x20, 0x34;
-    float z             : 0x90C414, 0x18, 0x0, 0x4, 0x20, 0x38;
-
-    // Currently loaded area id (changes with every load trigger)
-    int map             : 0x523594;
-
-    // State of the prince (11 is drinking)
-    int state           : 0x90C414, 0x18, 0x4, 0x48, 0x3F8;
-
-    // Gallery trackers
-    ulong chestBits     : 0x8D2EA8;
-    ulong weaponBits    : 0x8D2EB0;
-
-    // Unscaled ticks, but goes back with rewind
-    ulong physicsTicks   : 0x5409A0;
-
-    // Slows down during slomo, but runs perfectly while rewinding
-    ulong scaledTicks    : 0x540990;
-
-    // Multiplier used by the game to convert ticks to seconds
-    float tickMul       : 0x4BDF1C;
-}
+state("POP2") { }
 
 // Data structures:
 // record class Setting: bool Default, string Slug, List<string> EventSlugs, string Description, string? ToolTip, string? ParentSlug
@@ -48,25 +11,167 @@ state("POP2")
 // any temporary object that is not needed after startup should be marked with a "GC" comment and set to null before startup finishes
 startup
 {
+    const int NoGame = 0;
+    const int WW = 1;
+    const int GameCount = 2;
+
+#region GAME MEMORY
+
+    // =================================================================================================================
+    // ================================================== GAME MEMORY ==================================================
+    // =================================================================================================================
+
+#region WW
+
+    // ================================================== WW ==================================================
+
+    // This variable is 0 during gameplay, 1 in cutscenes, 2 when a cutscene ends
+    int Cutscene = 0,        PrevCutscene = 0;        bool CutsceneExists = false,        PrevCutsceneExists = false;
+
+    // Story counter/gate/value
+    int StoryValue = 0,      PrevStoryValue = 0;      bool StoryValueExists = false,      PrevStoryValueExists = false;
+
+    // A value that changes reliably depending on which weapon you pick up
+    int SecondaryWeapon = 0, PrevSecondaryWeapon = 0; bool SecondaryWeaponExists = false, PrevSecondaryWeaponExists = false;
+
+    // The address used for most bosses' health
+    int BossHealth = 0,      PrevBossHealth = 0;      bool BossHealthExists = false,      PrevBossHealthExists = false;
+
+    // The Prince's coords
+    float PosX = 0f,         PrevPosX = 0f;           bool PosXExists = false,            PrevPosXExists = false;
+    float PosY = 0f,         PrevPosY = 0f;           bool PosYExists = false,            PrevPosYExists = false;
+    float PosZ = 0f,         PrevPosZ = 0f;           bool PosZExists = false,            PrevPosZExists = false;
+
+    // Currently loaded area id (changes with every load trigger)
+    int MapId = 0,           PrevMapId = 0;           bool MapIdExists = false,           PrevMapIdExists = false;
+
+    // State of the prince (11 is drinking)
+    int PrinceState = 0,     PrevPrinceState = 0;     bool PrinceStateExists = false,     PrevPrinceStateExists = false;
+
+    // Gallery trackers
+    ulong ChestBits = 0,     PrevChestBits = 0;       bool ChestBitsExists = false,       PrevChestBitsExists = false;
+    ulong WeaponBits = 0,    PrevWeaponBits = 0;      bool WeaponBitsExists = false,      PrevWeaponBitsExists = false;
+
+    // Unscaled ticks, but goes back with rewind
+    ulong PhysicsTicks = 0,  PrevPhysicsTicks = 0;    bool PhysicsTicksExists = false,    PrevPhysicsTicksExists = false;
+
+    // Slows down during slomo, but runs perfectly while rewinding
+    ulong ScaledTicks = 0,   PrevScaledTicks = 0;     bool ScaledTicksExists = false,     PrevScaledTicksExists = false;
+
+    // Multiplier used by the game to convert ticks to seconds
+    float TickMul = 0f,      PrevTickMul = 0f;        bool TickMulExists = false,         PrevTickMulExists = false;
+#endregion
+
+#region functions
+
+    // ================================================== functions ==================================================
+
+    DeepPointer CutscenePtr = null;
+    DeepPointer StoryValuePtr = null;
+    DeepPointer SecondaryWeaponPtr = null;
+    DeepPointer BossHealthPtr = null;
+    DeepPointer PosXPtr = null;
+    DeepPointer PosYPtr = null;
+    DeepPointer PosZPtr = null;
+    DeepPointer MapIdPtr = null;
+    DeepPointer PrinceStatePtr = null;
+    DeepPointer ChestBitsPtr = null;
+    DeepPointer WeaponBitsPtr = null;
+    DeepPointer PhysicsTicksPtr = null;
+    DeepPointer ScaledTicksPtr = null;
+    DeepPointer TickMulPtr = null;
+
+    Action[] CreatePointers_ = new Action[GameCount];
+
+    CreatePointers_[WW] = () =>
+    {
+        IntPtr moduleBase = game.MainModule.BaseAddress;
+        DeepPointer.DerefType derefType = game.Is64Bit() ? DeepPointer.DerefType.Bit64 : DeepPointer.DerefType.Bit32;
+
+        CutscenePtr        = new DeepPointer(moduleBase + 0x9665D0, derefType, 0x18, 0x4, 0x48, 0xE0);
+        StoryValuePtr      = new DeepPointer(moduleBase + 0x523578, derefType);
+        SecondaryWeaponPtr = new DeepPointer(moduleBase + 0x53F8F0, derefType, 0x4, 0x164, 0xC, 0x364);
+        BossHealthPtr      = new DeepPointer(moduleBase + 0x90C418, derefType, 0x18, 0x4, 0x48, 0x198);
+        PosXPtr            = new DeepPointer(moduleBase + 0x90C414, derefType, 0x18, 0x0, 0x4, 0x20, 0x30);
+        PosYPtr            = new DeepPointer(moduleBase + 0x90C414, derefType, 0x18, 0x0, 0x4, 0x20, 0x34);
+        PosZPtr            = new DeepPointer(moduleBase + 0x90C414, derefType, 0x18, 0x0, 0x4, 0x20, 0x38);
+        MapIdPtr           = new DeepPointer(moduleBase + 0x523594, derefType);
+        PrinceStatePtr     = new DeepPointer(moduleBase + 0x90C414, derefType, 0x18, 0x4, 0x48, 0x3F8);
+        ChestBitsPtr       = new DeepPointer(moduleBase + 0x8D2EA8, derefType);
+        WeaponBitsPtr      = new DeepPointer(moduleBase + 0x8D2EB0, derefType);
+        PhysicsTicksPtr    = new DeepPointer(moduleBase + 0x5409A0, derefType);
+        ScaledTicksPtr     = new DeepPointer(moduleBase + 0x540990, derefType);
+        TickMulPtr         = new DeepPointer(moduleBase + 0x4BDF1C, derefType);
+    };
+
+    CreatePointers_[NoGame] = () => { };
+
+    Action CreatePointers = CreatePointers_[NoGame];
+
+    Action[] UpdateMemory_ = new Action[GameCount];
+
+    UpdateMemory_[WW] = () =>
+    {
+        PrevCutscene        = Cutscene;        PrevCutsceneExists        = CutsceneExists;
+        PrevStoryValue      = StoryValue;      PrevStoryValueExists      = StoryValueExists;
+        PrevSecondaryWeapon = SecondaryWeapon; PrevSecondaryWeaponExists = SecondaryWeaponExists;
+        PrevBossHealth      = BossHealth;      PrevBossHealthExists      = BossHealthExists;
+        PrevPosX            = PosX;            PrevPosXExists            = PosXExists;
+        PrevPosY            = PosY;            PrevPosYExists            = PosYExists;
+        PrevPosZ            = PosZ;            PrevPosZExists            = PosZExists;
+        PrevMapId           = MapId;           PrevMapIdExists           = MapIdExists;
+        PrevPrinceState     = PrinceState;     PrevPrinceStateExists     = PrinceStateExists;
+        PrevChestBits       = ChestBits;       PrevChestBitsExists       = ChestBitsExists;
+        PrevWeaponBits      = WeaponBits;      PrevWeaponBitsExists      = WeaponBitsExists;
+        PrevPhysicsTicks    = PhysicsTicks;    PrevPhysicsTicksExists    = PhysicsTicksExists;
+        PrevScaledTicks     = ScaledTicks;     PrevScaledTicksExists     = ScaledTicksExists;
+        PrevTickMul         = TickMul;         PrevTickMulExists         = TickMulExists;
+
+        CutsceneExists        = CutscenePtr       .Deref(game, out Cutscene);
+        StoryValueExists      = StoryValuePtr     .Deref(game, out StoryValue);
+        SecondaryWeaponExists = SecondaryWeaponPtr.Deref(game, out SecondaryWeapon);
+        BossHealthExists      = BossHealthPtr     .Deref(game, out BossHealth);
+        PosXExists            = PosXPtr           .Deref(game, out PosX);
+        PosYExists            = PosYPtr           .Deref(game, out PosY);
+        PosZExists            = PosZPtr           .Deref(game, out PosZ);
+        MapIdExists           = MapIdPtr          .Deref(game, out MapId);
+        PrinceStateExists     = PrinceStatePtr    .Deref(game, out PrinceState);
+        ChestBitsExists       = ChestBitsPtr      .Deref(game, out ChestBits);
+        WeaponBitsExists      = WeaponBitsPtr     .Deref(game, out WeaponBits);
+        PhysicsTicksExists    = PhysicsTicksPtr   .Deref(game, out PhysicsTicks);
+        ScaledTicksExists     = ScaledTicksPtr    .Deref(game, out ScaledTicks);
+        TickMulExists         = TickMulPtr        .Deref(game, out TickMul);
+    };
+
+    UpdateMemory_[NoGame] = () => { };
+
+    Action UpdateMemory = UpdateMemory_[NoGame];
+#endregion
+#endregion
+
+#region FUNCTION DEFINITIONS
+
     // ==========================================================================================================================
     // ================================================== FUNCTION DEFINITIONS ==================================================
     // ==========================================================================================================================
 
+#region coordinate checks
+
     // ================================================== coordinate checks ==================================================
 
     Func<float, float, float, bool> InBounds = (min, max, coord) => coord >= min && coord <= max;
-    Func<float, float, bool> InXBoundsOld = (min, max) => old.x >= min && old.x <= max;
-    Func<float, float, bool> InYBoundsOld = (min, max) => old.y >= min && old.y <= max;
-    Func<float, float, bool> InZBoundsOld = (min, max) => old.z >= min && old.z <= max;
-    Func<float, float, bool> InXBoundsCurrent = (min, max) => current.x >= min && current.x <= max;
-    Func<float, float, bool> InYBoundsCurrent = (min, max) => current.y >= min && current.y <= max;
-    Func<float, float, bool> InZBoundsCurrent = (min, max) => current.z >= min && current.z <= max;
-    Func<float, float, bool> InXBoundsOldOnly = (min, max) => old.x >= min && old.x <= max && !(current.x >= min && current.x <= max);
-    Func<float, float, bool> InYBoundsOldOnly = (min, max) => old.y >= min && old.y <= max && !(current.y >= min && current.y <= max);
-    Func<float, float, bool> InZBoundsOldOnly = (min, max) => old.z >= min && old.z <= max && !(current.z >= min && current.z <= max);
-    Func<float, float, bool> InXBoundsCurrentOnly = (min, max) => !(old.x >= min && old.x <= max) && current.x >= min && current.x <= max;
-    Func<float, float, bool> InYBoundsCurrentOnly = (min, max) => !(old.y >= min && old.y <= max) && current.y >= min && current.y <= max;
-    Func<float, float, bool> InZBoundsCurrentOnly = (min, max) => !(old.z >= min && old.z <= max) && current.z >= min && current.z <= max;
+    Func<float, float, bool> InXBoundsOld = (min, max) => PrevPosX >= min && PrevPosX <= max;
+    Func<float, float, bool> InYBoundsOld = (min, max) => PrevPosY >= min && PrevPosY <= max;
+    Func<float, float, bool> InZBoundsOld = (min, max) => PrevPosZ >= min && PrevPosZ <= max;
+    Func<float, float, bool> InXBoundsCurrent = (min, max) => PosX >= min && PosX <= max;
+    Func<float, float, bool> InYBoundsCurrent = (min, max) => PosY >= min && PosY <= max;
+    Func<float, float, bool> InZBoundsCurrent = (min, max) => PosZ >= min && PosZ <= max;
+    Func<float, float, bool> InXBoundsOldOnly = (min, max) => PrevPosX >= min && PrevPosX <= max && !(PosX >= min && PosX <= max);
+    Func<float, float, bool> InYBoundsOldOnly = (min, max) => PrevPosY >= min && PrevPosY <= max && !(PosY >= min && PosY <= max);
+    Func<float, float, bool> InZBoundsOldOnly = (min, max) => PrevPosZ >= min && PrevPosZ <= max && !(PosZ >= min && PosZ <= max);
+    Func<float, float, bool> InXBoundsCurrentOnly = (min, max) => !(PrevPosX >= min && PrevPosX <= max) && PosX >= min && PosX <= max;
+    Func<float, float, bool> InYBoundsCurrentOnly = (min, max) => !(PrevPosY >= min && PrevPosY <= max) && PosY >= min && PosY <= max;
+    Func<float, float, bool> InZBoundsCurrentOnly = (min, max) => !(PrevPosZ >= min && PrevPosZ <= max) && PosZ >= min && PosZ <= max;
 
     Func<float, float, float, float, float, float, float, float, float, bool> InXyzBounds = (xMin, xMax, yMin, yMax, zMin, zMax, x, y, z)
     =>
@@ -76,71 +181,71 @@ startup
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsOld = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        old.x >= xMin && old.x <= xMax &&
-        old.y >= yMin && old.y <= yMax &&
-        old.z >= zMin && old.z <= zMax;
+        PrevPosX >= xMin && PrevPosX <= xMax &&
+        PrevPosY >= yMin && PrevPosY <= yMax &&
+        PrevPosZ >= zMin && PrevPosZ <= zMax;
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsCurrent = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        current.x >= xMin && current.x <= xMax &&
-        current.y >= yMin && current.y <= yMax &&
-        current.z >= zMin && current.z <= zMax;
+        PosX >= xMin && PosX <= xMax &&
+        PosY >= yMin && PosY <= yMax &&
+        PosZ >= zMin && PosZ <= zMax;
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsOldOnly = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        old.x >= xMin && old.x <= xMax &&
-        old.y >= yMin && old.y <= yMax &&
-        old.z >= zMin && old.z <= zMax &&
-        !(current.x >= xMin && current.x <= xMax &&
-          current.y >= yMin && current.y <= yMax &&
-          current.z >= zMin && current.z <= zMax);
-    
+        PrevPosX >= xMin && PrevPosX <= xMax &&
+        PrevPosY >= yMin && PrevPosY <= yMax &&
+        PrevPosZ >= zMin && PrevPosZ <= zMax &&
+        !(PosX >= xMin && PosX <= xMax &&
+          PosY >= yMin && PosY <= yMax &&
+          PosZ >= zMin && PosZ <= zMax);
+
     Func<float, float, float, float, float, float, bool> InXyzBoundsCurrentOnly = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
-        !(old.x >= xMin && old.x <= xMax &&
-          old.y >= yMin && old.y <= yMax &&
-          old.z >= zMin && old.z <= zMax) &&
-        current.x >= xMin && current.x <= xMax &&
-        current.y >= yMin && current.y <= yMax &&
-        current.z >= zMin && current.z <= zMax;
+        !(PrevPosX >= xMin && PrevPosX <= xMax &&
+          PrevPosY >= yMin && PrevPosY <= yMax &&
+          PrevPosZ >= zMin && PrevPosZ <= zMax) &&
+        PosX >= xMin && PosX <= xMax &&
+        PosY >= yMin && PosY <= yMax &&
+        PosZ >= zMin && PosZ <= zMax;
 
     Func<float, float, float, bool> InRange = (targ, range, coord) => coord >= targ - range && coord <= targ + range;
-    Func<float, float, bool> InXRangeOld = (targ, range) => old.x >= targ - range && old.x <= targ + range;
-    Func<float, float, bool> InYRangeOld = (targ, range) => old.y >= targ - range && old.y <= targ + range;
-    Func<float, float, bool> InZRangeOld = (targ, range) => old.z >= targ - range && old.z <= targ + range;
-    Func<float, float, bool> InXRangeCurrent = (targ, range) => current.x >= targ - range && current.x <= targ + range;
-    Func<float, float, bool> InYRangeCurrent = (targ, range) => current.y >= targ - range && current.y <= targ + range;
-    Func<float, float, bool> InZRangeCurrent = (targ, range) => current.z >= targ - range && current.z <= targ + range;
-    Func<float, float, bool> InXRangeOldOnly = (targ, range) => old.x >= targ - range && old.x <= targ + range && !(current.x >= targ - range && current.x <= targ + range);
-    Func<float, float, bool> InYRangeOldOnly = (targ, range) => old.y >= targ - range && old.y <= targ + range && !(current.y >= targ - range && current.y <= targ + range);
-    Func<float, float, bool> InZRangeOldOnly = (targ, range) => old.z >= targ - range && old.z <= targ + range && !(current.z >= targ - range && current.z <= targ + range);
-    Func<float, float, bool> InXRangeCurrentOnly = (targ, range) => !(old.x >= targ - range && old.x <= targ + range) && current.x >= targ - range && current.x <= targ + range;
-    Func<float, float, bool> InYRangeCurrentOnly = (targ, range) => !(old.y >= targ - range && old.y <= targ + range) && current.y >= targ - range && current.y <= targ + range;
-    Func<float, float, bool> InZRangeCurrentOnly = (targ, range) => !(old.z >= targ - range && old.z <= targ + range) && current.z >= targ - range && current.z <= targ + range;
+    Func<float, float, bool> InXRangeOld = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range;
+    Func<float, float, bool> InYRangeOld = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range;
+    Func<float, float, bool> InZRangeOld = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range;
+    Func<float, float, bool> InXRangeCurrent = (targ, range) => PosX >= targ - range && PosX <= targ + range;
+    Func<float, float, bool> InYRangeCurrent = (targ, range) => PosY >= targ - range && PosY <= targ + range;
+    Func<float, float, bool> InZRangeCurrent = (targ, range) => PosZ >= targ - range && PosZ <= targ + range;
+    Func<float, float, bool> InXRangeOldOnly = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range && !(PosX >= targ - range && PosX <= targ + range);
+    Func<float, float, bool> InYRangeOldOnly = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range && !(PosY >= targ - range && PosY <= targ + range);
+    Func<float, float, bool> InZRangeOldOnly = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range && !(PosZ >= targ - range && PosZ <= targ + range);
+    Func<float, float, bool> InXRangeCurrentOnly = (targ, range) => !(PrevPosX >= targ - range && PrevPosX <= targ + range) && PosX >= targ - range && PosX <= targ + range;
+    Func<float, float, bool> InYRangeCurrentOnly = (targ, range) => !(PrevPosY >= targ - range && PrevPosY <= targ + range) && PosY >= targ - range && PosY <= targ + range;
+    Func<float, float, bool> InZRangeCurrentOnly = (targ, range) => !(PrevPosZ >= targ - range && PrevPosZ <= targ + range) && PosZ >= targ - range && PosZ <= targ + range;
 
     Func<float, float, float, bool> InXyRangeOld = (xTarg, yTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range;
-    
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range;
+
     Func<float, float, float, bool> InXyRangeCurrent = (xTarg, yTarg, range)
     =>
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range;
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range;
 
     Func<float, float, float, bool> InXyRangeOldOnly = (xTarg, yTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range &&
-        !(current.x >= xTarg - range && current.x <= xTarg + range &&
-          current.y >= yTarg - range && current.y <= yTarg + range);
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+        !(PosX >= xTarg - range && PosX <= xTarg + range &&
+          PosY >= yTarg - range && PosY <= yTarg + range);
 
     Func<float, float, float, bool> InXyRangeCurrentOnly = (xTarg, yTarg, range)
     =>
-        !(old.x >= xTarg - range && old.x <= xTarg + range &&
-          old.y >= yTarg - range && old.y <= yTarg + range) &&
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range;
+        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range) &&
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range;
 
     Func<float, float, float, float, float, float, float, bool> InXyzRange = (xTarg, yTarg, zTarg, range, x, y, z)
     =>
@@ -150,69 +255,69 @@ startup
 
     Func<float, float, float, float, bool> InXyzRangeOld = (xTarg, yTarg, zTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range &&
-        old.z >= zTarg - range && old.z <= zTarg + range;
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range;
 
     Func<float, float, float, float, bool> InXyzRangeCurrent = (xTarg, yTarg, zTarg, range)
     =>
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range &&
-        current.z >= zTarg - range && current.z <= zTarg + range;
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range &&
+        PosZ >= zTarg - range && PosZ <= zTarg + range;
 
     Func<float, float, float, float, bool> InXyzRangeOldOnly = (xTarg, yTarg, zTarg, range)
     =>
-        old.x >= xTarg - range && old.x <= xTarg + range &&
-        old.y >= yTarg - range && old.y <= yTarg + range &&
-        old.z >= zTarg - range && old.z <= zTarg + range &&
-        !(current.x >= xTarg - range && current.x <= xTarg + range &&
-          current.y >= yTarg - range && current.y <= yTarg + range &&
-          current.z >= zTarg - range && current.z <= zTarg + range);
+        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range &&
+        !(PosX >= xTarg - range && PosX <= xTarg + range &&
+          PosY >= yTarg - range && PosY <= yTarg + range &&
+          PosZ >= zTarg - range && PosZ <= zTarg + range);
 
     Func<float, float, float, float, bool> InXyzRangeCurrentOnly = (xTarg, yTarg, zTarg, range)
     =>
-        !(old.x >= xTarg - range && old.x <= xTarg + range &&
-          old.y >= yTarg - range && old.y <= yTarg + range &&
-          old.z >= zTarg - range && old.z <= zTarg + range) &&
-        current.x >= xTarg - range && current.x <= xTarg + range &&
-        current.y >= yTarg - range && current.y <= yTarg + range &&
-        current.z >= zTarg - range && current.z <= zTarg + range;
+        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
+          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
+          PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range) &&
+        PosX >= xTarg - range && PosX <= xTarg + range &&
+        PosY >= yTarg - range && PosY <= yTarg + range &&
+        PosZ >= zTarg - range && PosZ <= zTarg + range;
 
     Func<float, float, float, float, float, float, float, float, bool> InXyZRange = (xTarg, yTarg, zTarg, xyRange, zRange, x, y, z)
     =>
         x >= xTarg - xyRange && x <= xTarg + xyRange &&
         y >= yTarg - xyRange && y <= yTarg + xyRange &&
         z >= zTarg - zRange && z <= zTarg + zRange;
-    
+
     Func<float, float, float, float, float, bool> InXyZRangeOld = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        old.x >= xTarg - xyRange && old.x <= xTarg + xyRange &&
-        old.y >= yTarg - xyRange && old.y <= yTarg + xyRange &&
-        old.z >= zTarg - zRange && old.z <= zTarg + zRange;
-    
+        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
+        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
+        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange;
+
     Func<float, float, float, float, float, bool> InXyZRangeCurrent = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        current.x >= xTarg - xyRange && current.x <= xTarg + xyRange &&
-        current.y >= yTarg - xyRange && current.y <= yTarg + xyRange &&
-        current.z >= zTarg - zRange && current.z <= zTarg + zRange;
+        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
+        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
+        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
 
     Func<float, float, float, float, float, bool> InXyZRangeOldOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        old.x >= xTarg - xyRange && old.x <= xTarg + xyRange &&
-        old.y >= yTarg - xyRange && old.y <= yTarg + xyRange &&
-        old.z >= zTarg - zRange && old.z <= zTarg + zRange &&
-        !(current.x >= xTarg - xyRange && current.x <= xTarg + xyRange &&
-          current.y >= yTarg - xyRange && current.y <= yTarg + xyRange &&
-          current.z >= zTarg - zRange && current.z <= zTarg + zRange);
+        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
+        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
+        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange &&
+        !(PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
+          PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
+          PosZ >= zTarg - zRange && PosZ <= zTarg + zRange);
 
     Func<float, float, float, float, float, bool> InXyZRangeCurrentOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
     =>
-        !(old.x >= xTarg - xyRange && old.x <= xTarg + xyRange &&
-          old.y >= yTarg - xyRange && old.y <= yTarg + xyRange &&
-          old.z >= zTarg - zRange && old.z <= zTarg + zRange) &&
-        current.x >= xTarg - xyRange && current.x <= xTarg + xyRange &&
-        current.y >= yTarg - xyRange && current.y <= yTarg + xyRange &&
-        current.z >= zTarg - zRange && current.z <= zTarg + zRange;
+        !(PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
+          PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
+          PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange) &&
+        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
+        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
+        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
 
     Func<float, float, float, float, float, float, bool> InXyzExact = (xTarg, yTarg, zTarg, x, y, z)
     =>
@@ -222,62 +327,65 @@ startup
 
     Func<float, float, float, bool> InXyzExactOld = (xTarg, yTarg, zTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y &&
-        zTarg == old.z;
-        
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY &&
+        zTarg == PrevPosZ;
+
     Func<float, float, float, bool> InXyzExactCurrent = (xTarg, yTarg, zTarg)
     =>
-        xTarg == current.x &&
-        yTarg == current.y &&
-        zTarg == current.z;
-    
+        xTarg == PosX &&
+        yTarg == PosY &&
+        zTarg == PosZ;
+
     Func<float, float, float, bool> InXyzExactOldOnly = (xTarg, yTarg, zTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y &&
-        zTarg == old.z &&
-        !(xTarg == current.x &&
-          yTarg == current.y &&
-          zTarg == current.z);
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY &&
+        zTarg == PrevPosZ &&
+        !(xTarg == PosX &&
+          yTarg == PosY &&
+          zTarg == PosZ);
 
     Func<float, float, float, bool> InXyzExactCurrentOnly = (xTarg, yTarg, zTarg)
     =>
-        !(xTarg == old.x &&
-          yTarg == old.y &&
-          zTarg == old.z) &&
-        xTarg == current.x &&
-        yTarg == current.y &&
-        zTarg == current.z;
-    
+        !(xTarg == PrevPosX &&
+          yTarg == PrevPosY &&
+          zTarg == PrevPosZ) &&
+        xTarg == PosX &&
+        yTarg == PosY &&
+        zTarg == PosZ;
+
     Func<float, float, float, float, bool> InXyExact = (xTarg, yTarg, x, y)
     =>
         xTarg == x &&
         yTarg == y;
-    
+
     Func<float, float, bool> InXyExactOld = (xTarg, yTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y;
-        
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY;
+
     Func<float, float, bool> InXyExactCurrent = (xTarg, yTarg)
     =>
-        xTarg == current.x &&
-        yTarg == current.y;
-    
+        xTarg == PosX &&
+        yTarg == PosY;
+
     Func<float, float, bool> InXyExactOldOnly = (xTarg, yTarg)
     =>
-        xTarg == old.x &&
-        yTarg == old.y &&
-        !(xTarg == current.x &&
-          yTarg == current.y);
-    
+        xTarg == PrevPosX &&
+        yTarg == PrevPosY &&
+        !(xTarg == PosX &&
+          yTarg == PosY);
+
     Func<float, float, bool> InXyExactCurrentOnly = (xTarg, yTarg)
     =>
-        !(xTarg == old.x &&
-          yTarg == old.y) &&
-        xTarg == current.x &&
-        yTarg == current.y;
+        !(xTarg == PrevPosX &&
+          yTarg == PrevPosY) &&
+        xTarg == PosX &&
+        yTarg == PosY;
+#endregion
+
+#region runtime hash code computations
 
     // ================================================== runtime hash code computations ==================================================
 
@@ -294,11 +402,14 @@ startup
     Func<int> GetXyzHashCodeCurrent = () =>
     {
         uint hash = XyzSeed;
-        hash = hash * FnvPrime + (uint)(int)Math.Floor(current.x / BucketSize);
-        hash = hash * FnvPrime + (uint)(int)Math.Floor(current.y / BucketSize);
-        hash = hash * FnvPrime + (uint)(int)Math.Floor(current.z / BucketSize);
+        hash = hash * FnvPrime + (uint)(int)Math.Floor(PosX / BucketSize);
+        hash = hash * FnvPrime + (uint)(int)Math.Floor(PosY / BucketSize);
+        hash = hash * FnvPrime + (uint)(int)Math.Floor(PosZ / BucketSize);
         return (int)hash;
     };
+#endregion
+
+#region one-time hash code computations
 
     // ================================================== one-time hash code computations ==================================================
 
@@ -355,6 +466,9 @@ startup
     Func<float, float, float, float, int[]> HashXyzRange = (x, y, z, range) => HashXyzBounds(x - range, x + range, y - range, y + range, z - range, z + range);
     Func<float, float, float, float, float, int[]> HashXyZRange = (x, y, z, xyRange, zRange) => HashXyzBounds(x - xyRange, x + xyRange, y - xyRange, y + xyRange, z - zRange, z + zRange);
     Func<float, float, float, int[]> HashXyzExact = (x, y, z) => HashXyzBounds(x, x, y, y, z, z);
+#endregion
+
+#region startup functions and helper variables
 
     // ================================================== startup functions and helper variables ==================================================
 
@@ -369,15 +483,11 @@ startup
         settings.Add(slug, @default, description, parentSlug);
         settings.SetToolTip(slug, toolTip);
     };
-    
+
     const int StartEvent = 0;
     const int ResetEvent = 1;
     const int SplitEvent = 2;
     const int MiscEvent = 3;
-
-    const int NoGame = 0;
-    const int WW = 1;
-    const int GameCount = 2; // <---------------------------------------------------------------------------------------------------- game-specific (and AddEvent overloads, GetGameTypeString below)
 
     // Key: EventSlug; Value: Event
     var eventMaps = new Dictionary<string, Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>[GameCount]; // GC
@@ -385,7 +495,7 @@ startup
         eventMaps[i] = new Dictionary<string, Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>();
     var events = new Dictionary<string, Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>(); // GC
     Action<bool> emptyPostAction = _ => { };
-    Action<int, string, List<string>, int[], Func<bool>, Action<bool>, int> AddEventBase =
+    Action<int, string, List<string>, int[], Func<bool>, Action<bool>, int> AddEventBase = // <------------------------------------------------- functions below are game-specific
         (eventType, slug, settingSlugs, hashCodes, condition, postAction, gameType) =>
     {
         if (events.ContainsKey(slug))
@@ -398,11 +508,11 @@ startup
 
     Action<int, string, List<string>, int[], Func<bool>> AddEvent = (eventType, slug, settingSlugs, hashCodes, condition)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, emptyPostAction, WW);
-    
+
     Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEvent_ = 
         (eventType, slug, settingSlugs, hashCodes, condition, postAction)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, postAction, WW);
-    
+
     Func<int, string> GetEventString = eventType =>
     {
         switch (eventType)
@@ -424,6 +534,9 @@ startup
         default:     return "UnknownGame";
         }
     };
+#endregion
+
+#region runtime functions and helper variables
 
     // ================================================== runtime functions and helper variables ==================================================
 
@@ -445,6 +558,8 @@ startup
         CurrentGame = gameType;
         EventHashMap = EventHashMaps[gameType];
         OtherEvents = OtherEventLists[gameType];
+        CreatePointers = CreatePointers_[gameType];
+        UpdateMemory = UpdateMemory_[gameType];
         print("Configuration for " + GetGameTypeString(gameType) + " done.");
     };
 
@@ -488,6 +603,9 @@ startup
             OnReset(); // and then start won't work even when it does get enabled; so we manually simulate a reset condition to clear CompletedEvents
         return eventSetting;
     };
+#endregion
+
+#region game-specific functions and helper variables
 
     // ================================================== game-specific functions and helper variables ==================================================
 
@@ -513,11 +631,11 @@ startup
     const ulong SecretWeaponMask = 0x00080000F0000000UL;
 
     // we set non-zero values to force an update on first game launch when they're all set to 0
-    int StoryValue          = -1;
+    int StoryGate           = -1;
     ulong VirtualChestBits  = ulong.MaxValue; // virtual means before mask is applied
-    ulong ChestBits         = ulong.MaxValue;
+    ulong MaskedChestBits   = ulong.MaxValue;
     ulong VirtualWeaponBits = ulong.MaxValue;
-    ulong WeaponBits        = ulong.MaxValue;
+    ulong MaskedWeaponBits  = ulong.MaxValue;
     ulong MainWeaponBits    = ulong.MaxValue;
     ulong SwordBits         = ulong.MaxValue;
     ulong AxeBits           = ulong.MaxValue;
@@ -535,18 +653,24 @@ startup
     string MaxSecretWeapons = CountBits(SecretWeaponMask).ToString();
     string MaxCollectibles  = (CountBits(ChestMask) + CountBits(WeaponMask)).ToString();
 
-    Func<int[], bool> IsMapOneOfCurrent = maps => Array.Exists(maps, map => map == current.map);
+    Func<int[], bool> IsMapOneOfCurrent = maps => Array.Exists(maps, map => map == MapId);
 
-    Func<int[], bool> IsCutsceneHit = maps => old.cutscene == 0 && current.cutscene == 1 && Array.Exists(maps, map => map == current.map);
-    Func<int[], bool> IsBossDie = maps => old.cutscene == 0 && current.cutscene == 1 && current.bossHealth == 0 && Array.Exists(maps, map => map == current.map);
-    Func<int, bool> IsStoryGateAdv = storyId => old.storyValue != storyId && current.storyValue == storyId;
-    Func<int, int, bool> IsMapChange = (oldMapId, currentMapId) => old.map == oldMapId && current.map == currentMapId;
+    Func<int[], bool> IsCutsceneHit = maps => PrevCutscene == 0 && Cutscene == 1 && Array.Exists(maps, map => map == MapId);
+    Func<int[], bool> IsBossDie = maps => PrevCutscene == 0 && Cutscene == 1 && BossHealth == 0 && Array.Exists(maps, map => map == MapId);
+    Func<int, bool> IsStoryGateAdv = storyId => PrevStoryValue != storyId && StoryValue == storyId;
+    Func<int, int, bool> IsMapChange = (oldMapId, currentMapId) => PrevMapId == oldMapId && MapId == currentMapId;
 
     ulong IgtValue = 0;
+#endregion
+#endregion
+
+#region CONFIGURATION
 
     // ===================================================================================================================
     // ================================================== CONFIGURATION ==================================================
     // ===================================================================================================================
+
+#region settings
 
     // ================================================== settings ==================================================
 
@@ -733,6 +857,9 @@ startup
     AddSetting(true,  "TeNmg42",               new List<string> {"maskOff"},           "The death of a prince",                         "Split on the cutscene where you take the mask off",                                                 "TENMG");
     AddSetting(true,  "TeNmgKaileenaPresent",  new List<string> {"kaileenaPresent"},   "Kaileena in present",                           "Split as you enter the portal after forcing Kaileena through",                                      "TENMG");
     AddSetting(true,  "TeNmg43",               new List<string> {"Dahaka"},            "Dahaka",                                        "Split when you defeat Dahaka",                                                                      "TENMG");
+#endregion
+
+#region events
 
     // ================================================== events ==================================================
 
@@ -745,8 +872,8 @@ startup
 
     //                                                                                SettingSlugs:
     //                                      EventType:int        Slug:string           List<string>        HashCodes:int[]?                  Condition:Func<bool>
-    (actionInts=maps                     => AddEvent(StartEvent, "Start",             new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.cutscene == 1 && current.cutscene == 2)) (new int[] {1292342859});
-    (actionInts=maps                     => AddEvent(ResetEvent, "Reset",             new List<string> {}, maps,                             () => old.map == 234881388 && IsMapOneOfCurrent(maps))) (new int[] {1292342859});
+    (actionInts=maps                     => AddEvent(StartEvent, "Start",             new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevCutscene == 1 && Cutscene == 2)) (new int[] {1292342859});
+    (actionInts=maps                     => AddEvent(ResetEvent, "Reset",             new List<string> {}, maps,                             () => PrevMapId == 234881388 && IsMapOneOfCurrent(maps))) (new int[] {1292342859});
 
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "spPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (95.5f, 97.5f, -107f, -106f, 413.8f, 414.2f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "spPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (95.5f, 97.5f, -107f, -106f, 113.8f, 114.2f);
@@ -754,7 +881,7 @@ startup
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "mpPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-211f, -209f, 139f, 141f, 140.8f, 141.2f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "arPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-172f, -170f, 188f, 189f, 181.8f, 182.2f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "arPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-172f, -170f, 188f, 189f, 481.8f, 482.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "Tomb",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && current.storyValue == 39)) (-94f, -93.5f, -193f, -185f, 18f, 18.1f);
+    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "Tomb",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && StoryValue == 39)) (-94f, -93.5f, -193f, -185f, 18f, 18.1f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "prPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-71f, -69f, -117f, -115f, 19.8f, 20.2f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "prPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-71f, -69f, -117f, -115f, 319.8f, 320.2f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "trPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-53.5f, -51.5f, 113f, 114f, 117.8f, 118.2f);
@@ -762,7 +889,7 @@ startup
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "scPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-72f, -70f, 273f, 274f, 432.8f, 433.2f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "ugPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (78f, 80f, 107f, 108f, 412.3f, 412.7f);
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "ugPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (78f, 80f, 107f, 108f, 112.3f, 112.7f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "mechtowercave",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && current.map == 67111336 && current.storyValue == 61)) (-218f, -216f, 0.4f, 4f, 445f, 446f);
+    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "mechtowercave",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && MapId == 67111336 && StoryValue == 61)) (-218f, -216f, 0.4f, 4f, 445f, 446f);
 
     (actionInts=maps                     => AddEvent(SplitEvent, "boat",              new List<string> {}, maps,                             () => IsBossDie(maps))) (new int[] {67109218});
     (actionInts=maps                     => AddEvent(SplitEvent, "kaileena",          new List<string> {}, maps,                             () => IsBossDie(maps))) (new int[] {989966866});
@@ -772,44 +899,44 @@ startup
     (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "rng63",             new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => IsStoryGateAdv(63))) (-170f, -160f, -32f, -22f, 435f, 445f);
     (actionInts=maps                     => AddEvent(SplitEvent, "kaileenaFirst",     new List<string> {}, maps,                             () => IsStoryGateAdv(38))) (new int[] {1006704431});
 
-    (actionInts=maps                     => AddEvent(SplitEvent, "banana",            new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.secondaryWeapon != 50 && current.secondaryWeapon == 50)) (new int[] {587202754, 587203393});
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "foundryFountain",   new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => (current.storyValue == 58 || current.storyValue == 59) && old.state != 11 && current.state == 11)) (-173f, -163f, -180f, -170f, 353f, 363f);
+    (actionInts=maps                     => AddEvent(SplitEvent, "banana",            new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevSecondaryWeapon != 50 && SecondaryWeapon == 50)) (new int[] {587202754, 587203393});
+    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "foundryFountain",   new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => (StoryValue == 58 || StoryValue == 59) && PrevPrinceState != 11 && PrinceState == 11)) (-173f, -163f, -180f, -170f, 353f, 363f);
 
-    (actionInts=maps                     => AddEvent(SplitEvent, "hourglassRevisit",  new List<string> {}, maps,                             () => IsMapChange(1006704427, maps[0]) && current.storyValue == 45)) (new int[] {1006704429});
-    (actionInts=maps                     => AddEvent(SplitEvent, "trPortalEnter",     new List<string> {}, maps,                             () => IsMapChange(1006704431, maps[0]) && current.storyValue == 45)) (new int[] {-1509855113});
-    (actionInts=maps                     => AddEvent(SplitEvent, "trPortal",          new List<string> {}, maps,                             () => IsMapChange(-1509855113, maps[0]) && current.storyValue == 45)) (new int[] {285233488});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mysticcaves",       new List<string> {}, maps,                             () => IsMapChange(67116810, maps[0]) && current.storyValue == 60)) (new int[] {1006801523});
-    (actionInts=maps                     => AddEvent(SplitEvent, "kaileenaPresent",   new List<string> {}, maps,                             () => IsMapChange(-1509855113, maps[0]) && current.storyValue == 66)) (new int[] {285233488});
+    (actionInts=maps                     => AddEvent(SplitEvent, "hourglassRevisit",  new List<string> {}, maps,                             () => IsMapChange(1006704427, maps[0]) && StoryValue == 45)) (new int[] {1006704429});
+    (actionInts=maps                     => AddEvent(SplitEvent, "trPortalEnter",     new List<string> {}, maps,                             () => IsMapChange(1006704431, maps[0]) && StoryValue == 45)) (new int[] {-1509855113});
+    (actionInts=maps                     => AddEvent(SplitEvent, "trPortal",          new List<string> {}, maps,                             () => IsMapChange(-1509855113, maps[0]) && StoryValue == 45)) (new int[] {285233488});
+    (actionInts=maps                     => AddEvent(SplitEvent, "mysticcaves",       new List<string> {}, maps,                             () => IsMapChange(67116810, maps[0]) && StoryValue == 60)) (new int[] {1006801523});
+    (actionInts=maps                     => AddEvent(SplitEvent, "kaileenaPresent",   new List<string> {}, maps,                             () => IsMapChange(-1509855113, maps[0]) && StoryValue == 66)) (new int[] {285233488});
 
     (actionInts=maps                     => AddEvent(SplitEvent, "ravenMan",          new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135462572});
-    (actionInts=maps                     => AddEvent(SplitEvent, "firstPortal",       new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 2)) (new int[] {285231807});
+    (actionInts=maps                     => AddEvent(SplitEvent, "firstPortal",       new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 2)) (new int[] {285231807});
     (actionInts=maps                     => AddEvent(SplitEvent, "LUFortress",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135501679});
     (actionInts=maps                     => AddEvent(SplitEvent, "LUMechTower",       new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67145445});
     (actionInts=maps                     => AddEvent(SplitEvent, "LUCentralHall",     new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67144144});
     (actionInts=maps                     => AddEvent(SplitEvent, "spiderSword",       new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135462576});
     (actionInts=maps                     => AddEvent(SplitEvent, "chasingShahdee",    new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {989860400});
-    (actionInts=maps                     => AddEvent(SplitEvent, "shahdeeFight",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 8)) (new int[] {285225353});
-    (actionInts=maps                     => AddEvent(SplitEvent, "spPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 8)) (new int[] {285235301});
+    (actionInts=maps                     => AddEvent(SplitEvent, "shahdeeFight",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 8)) (new int[] {285225353});
+    (actionInts=maps                     => AddEvent(SplitEvent, "spPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 8)) (new int[] {285235301});
     (actionInts=maps                     => AddEvent(SplitEvent, "princeStare",       new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {989884886});
-    (actionInts=maps                     => AddEvent(SplitEvent, "EscapeDahaka01",    new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 10)) (new int[] {285231807});
-    (actionInts=maps                     => AddEvent(SplitEvent, "serpentSword",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 13)) (new int[] {1006704429});
+    (actionInts=maps                     => AddEvent(SplitEvent, "EscapeDahaka01",    new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 10)) (new int[] {285231807});
+    (actionInts=maps                     => AddEvent(SplitEvent, "serpentSword",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 13)) (new int[] {1006704429});
     (actionInts=maps                     => AddEvent(SplitEvent, "waterworks",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {687877048});
-    (actionInts=maps                     => AddEvent(SplitEvent, "lionSword",         new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 21)) (new int[] {67112526});
+    (actionInts=maps                     => AddEvent(SplitEvent, "lionSword",         new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 21)) (new int[] {67112526});
     (actionInts=maps                     => AddEvent(SplitEvent, "mechElevator",      new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {687876652});
     (actionInts=maps                     => AddEvent(SplitEvent, "mechPortal",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {285235400});
     (actionInts=maps                     => AddEvent(SplitEvent, "activationRuin",    new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67145437});
-    (actionInts=maps                     => AddEvent(SplitEvent, "arPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 18)) (new int[] {285235369});
+    (actionInts=maps                     => AddEvent(SplitEvent, "arPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 18)) (new int[] {285235369});
     (actionInts=maps                     => AddEvent(SplitEvent, "activationRestore", new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67145455});
-    (actionInts=maps                     => AddEvent(SplitEvent, "exitTomb",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.z > 33)) (new int[] {135464247});
-    (actionInts=maps                     => AddEvent(SplitEvent, "prPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 40)) (new int[] {285235334});
+    (actionInts=maps                     => AddEvent(SplitEvent, "exitTomb",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosZ > 33)) (new int[] {135464247});
+    (actionInts=maps                     => AddEvent(SplitEvent, "prPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 40)) (new int[] {285235334});
     (actionInts=maps                     => AddEvent(SplitEvent, "maskOn",            new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {285231214});
-    (actionInts=maps                     => AddEvent(SplitEvent, "scPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 47)) (new int[] {285233531});
-    (actionInts=maps                     => AddEvent(SplitEvent, "griffinV1",         new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.y < 195)) (new int[] {285231574});
-    (actionInts=maps                     => AddEvent(SplitEvent, "ugPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 50)) (new int[] {285235445});
+    (actionInts=maps                     => AddEvent(SplitEvent, "scPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 47)) (new int[] {285233531});
+    (actionInts=maps                     => AddEvent(SplitEvent, "griffinV1",         new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosY < 195)) (new int[] {285231574});
+    (actionInts=maps                     => AddEvent(SplitEvent, "ugPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 50)) (new int[] {285235445});
     (actionInts=maps                     => AddEvent(SplitEvent, "mirroredFates",     new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {1006801611});
     (actionInts=maps                     => AddEvent(SplitEvent, "favorUnknown",      new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135501700});
-    (actionInts=maps                     => AddEvent(SplitEvent, "maskOff",           new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.storyValue == 64)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "Dahaka",            new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.y > 200)) (new int[] {989966868});
+    (actionInts=maps                     => AddEvent(SplitEvent, "maskOff",           new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 64)) (new int[] {67112526});
+    (actionInts=maps                     => AddEvent(SplitEvent, "Dahaka",            new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosY > 200)) (new int[] {989966868});
 
     (actionInts=maps                     => AddEvent(SplitEvent, "lastPortal",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {-1509855113, 285233488});
     (actionInts=maps                     => AddEvent(SplitEvent, "LULibrary",         new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67144064, 67144084});
@@ -818,25 +945,31 @@ startup
     (actionInts=maps                     => AddEvent(SplitEvent, "LU019",             new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {989860398, 1006711848});
     (actionInts=maps                     => AddEvent(SplitEvent, "gardenHall",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135495097, 135495099});
     (actionInts=maps                     => AddEvent(SplitEvent, "libraryV1",         new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67116816, 67116821});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUWaterworks",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.x > 70)) (new int[] {687877046, 687877489});
-    (actionInts=maps                     => AddEvent(SplitEvent, "WaterSword",        new List<string> {}, maps,                             () => IsCutsceneHit(maps) && old.x > -98)) (new int[] {1006704427, 1006704429});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUPrison",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.x > -120)) (new int[] {135483948, 135516393, 16809649});
-    (actionInts=maps                     => AddEvent(SplitEvent, "scorpionSword",     new List<string> {}, maps,                             () => IsCutsceneHit(maps) && current.x < -164)) (new int[] {135483948, 135483950, 135505359, 135516393, 16809649});
+    (actionInts=maps                     => AddEvent(SplitEvent, "LUWaterworks",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosX > 70)) (new int[] {687877046, 687877489});
+    (actionInts=maps                     => AddEvent(SplitEvent, "WaterSword",        new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PrevPosX > -98)) (new int[] {1006704427, 1006704429});
+    (actionInts=maps                     => AddEvent(SplitEvent, "LUPrison",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosX > -120)) (new int[] {135483948, 135516393, 16809649});
+    (actionInts=maps                     => AddEvent(SplitEvent, "scorpionSword",     new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosX < -164)) (new int[] {135483948, 135483950, 135505359, 135516393, 16809649});
 
-    (actionInts=maps                     => AddEvent(SplitEvent, "theSecondTower",    new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.z < 402 && current.z >= 400 && current.storyValue == 15)) (new int[] {687907863});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mechTower",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.z < 410 && current.z >= 410)) (new int[] {687876481});
-    (actionInts=maps                     => AddEvent(SplitEvent, "sandWraithDeathV1", new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.y < -13 && current.y >= -13 && current.z < 391 && current.storyValue == 33)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "sandWraithDeathV2", new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.y < -7 && current.y >= -9 && current.storyValue == 33)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV2",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.x < -112 && current.x >= -112 && current.storyValue == 42)) (new int[] {67116821});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV3",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && current.storyValue == 42 && old.x < -114 && current.x >= -115)) (new int[] {67116821});
-    (actionInts=maps                     => AddEvent(SplitEvent, "griffinV2",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.y > 166.5 && current.y <= 166.5)) (new int[] {285231574});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryRevisit",    new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && old.x < -112 && current.x >= -112 && current.storyValue == 60)) (new int[] {67116821});
+    (actionInts=maps                     => AddEvent(SplitEvent, "theSecondTower",    new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosZ < 402 && PosZ >= 400 && StoryValue == 15)) (new int[] {687907863});
+    (actionInts=maps                     => AddEvent(SplitEvent, "mechTower",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosZ < 410 && PosZ >= 410)) (new int[] {687876481});
+    (actionInts=maps                     => AddEvent(SplitEvent, "sandWraithDeathV1", new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosY < -13 && PosY >= -13 && PosZ < 391 && StoryValue == 33)) (new int[] {67112526});
+    (actionInts=maps                     => AddEvent(SplitEvent, "sandWraithDeathV2", new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosY < -7 && PosY >= -9 && StoryValue == 33)) (new int[] {67112526});
+    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV2",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosX < -112 && PosX >= -112 && StoryValue == 42)) (new int[] {67116821});
+    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV3",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && StoryValue == 42 && PrevPosX < -114 && PosX >= -115)) (new int[] {67116821});
+    (actionInts=maps                     => AddEvent(SplitEvent, "griffinV2",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosY > 166.5 && PosY <= 166.5)) (new int[] {285231574});
+    (actionInts=maps                     => AddEvent(SplitEvent, "libraryRevisit",    new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosX < -112 && PosX >= -112 && StoryValue == 60)) (new int[] {67116821});
+#endregion
+#endregion
+
+#region STARTUP SCRIPT
 
     // ====================================================================================================================
     // ================================================== STARTUP SCRIPT ==================================================
     // ====================================================================================================================
 
     refreshRate = 120;
+
+#region apply configured setting-event links
 
     // ================================================== apply configured setting-event links ==================================================
 
@@ -886,6 +1019,9 @@ startup
         setting.Item3.TrimExcess();
         slugsTemp.Clear();
     }
+#endregion
+
+#region apply configured events
 
     // ================================================== apply configured events ==================================================
 
@@ -916,12 +1052,15 @@ startup
     //      to the actual desired size and reduce memory usage from these lists by almost 4 times
     foreach (var bucket in EventHashMaps.SelectMany(eventMap => eventMap.Values))
         bucket.TrimExcess();
-    
+
     foreach (var bucket in OtherEventLists)
         bucket.TrimExcess();
 
     // allocate a large enough capacity at startup so that the CompletedEvents hashset does not need to be reallocated as it grows during runtime
     CompletedEvents = new HashSet<string>(events.Count);
+#endregion
+
+#region debug
 
     // ================================================== debug ==================================================
 
@@ -961,7 +1100,7 @@ startup
     foreach (string settingSlug in settingsWithNoEvents)
         infoBuilder.AppendLine("\t" + settingSlug);
     infoBuilder.AppendLine();
-    
+
     infoBuilder.AppendLine("Events with no settings: (total=" + eventsWithNoSettings.Count + ")");
     foreach (string eventSlug in eventsWithNoSettings)
         infoBuilder.AppendLine("\t" + eventSlug);
@@ -976,7 +1115,7 @@ startup
     {
         if (myGameType == NoGame)
             continue;
-        
+
         infoBuilder.AppendLine(GetGameTypeString(myGameType) + ":");
         infoBuilder.AppendLine();
 
@@ -1040,6 +1179,9 @@ startup
     }
 
     print(infoBuilder.ToString());
+#endregion
+
+#region timing method prompt
 
     // ================================================== timing method prompt ==================================================
 
@@ -1053,6 +1195,9 @@ startup
         if (mbox == DialogResult.Yes)
             timer.CurrentTimingMethod = TimingMethod.GameTime;
     }
+#endregion
+
+#region cleanup
 
     // ================================================== cleanup ==================================================
 
@@ -1066,27 +1211,40 @@ startup
     eventsWithNoSettings = null;
 
     GC.Collect();
+#endregion
+#endregion
+
+#region RUNTIME ACTIONS
 
     // =====================================================================================================================
     // ================================================== RUNTIME ACTIONS ==================================================
     // =====================================================================================================================
 
+#region init
+
     // ================================================== init ==================================================
 
-    Action<ExpandoObject, ExpandoObject, object> Init = (newOld, newCurrent, newSettings) =>
+    Action<object, Process> Init = (newSettings, newGame) =>
     {
-        old = newOld;
-        current = newCurrent;
         settings = newSettings;
+        game = newGame;
 
         ConfigureGameType(WW);
+
+        CreatePointers();
     };
     vars.Init = Init;
+#endregion
+
+#region exit
 
     // ================================================== exit ==================================================
 
     Action Exit = () => ConfigureGameType(NoGame);
     vars.Exit = Exit;
+#endregion
+
+#region onReset
 
     // ================================================== onReset ==================================================
 
@@ -1097,31 +1255,34 @@ startup
         print("CompletedEvents cleared.");
     };
     vars.OnReset = OnReset;
+#endregion
+
+#region update
 
     // ================================================== update ==================================================
 
     var EmptyEventList = new List<Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>>();
-    Func<ExpandoObject, bool> Update = newOld =>
+    Func<bool> Update = () =>
     {
-        old = newOld;
+        UpdateMemory();
 
         bool collectiblesUpdated = false;
-        if (StoryValue        != (StoryValue        = current.storyValue))              timer.Run.Metadata.SetCustomVariable("storyGate",     StoryValue.ToString());
-        if (VirtualChestBits  != (VirtualChestBits  = current.chestBits)  && ChestBits  != (ChestBits  = ChestMask  & VirtualChestBits)  && (collectiblesUpdated = true))
-                                                                                        timer.Run.Metadata.SetCustomVariable("chests",        CountBits(ChestBits)        + " / " + MaxChests);
-        if (VirtualWeaponBits != (VirtualWeaponBits = current.weaponBits) && WeaponBits != (WeaponBits = WeaponMask & VirtualWeaponBits) && (collectiblesUpdated = true))
+        if (StoryGate         != (StoryGate         = StoryValue))                      timer.Run.Metadata.SetCustomVariable("storyGate",     StoryGate.ToString());
+        if (VirtualChestBits  != (VirtualChestBits  = ChestBits)  && MaskedChestBits  != (MaskedChestBits  = ChestMask  & VirtualChestBits)  && (collectiblesUpdated = true))
+                                                                                        timer.Run.Metadata.SetCustomVariable("chests",        CountBits(MaskedChestBits)        + " / " + MaxChests);
+        if (VirtualWeaponBits != (VirtualWeaponBits = WeaponBits) && MaskedWeaponBits != (MaskedWeaponBits = WeaponMask & VirtualWeaponBits) && (collectiblesUpdated = true))
         {
-            if (MainWeaponBits   != (MainWeaponBits   = MainWeaponMask   & WeaponBits)) timer.Run.Metadata.SetCustomVariable("mainWeapons",   CountBits(MainWeaponBits)   + " / " + MaxMainWeapons);
-            if (SwordBits        != (SwordBits        = SwordMask        & WeaponBits)) timer.Run.Metadata.SetCustomVariable("swords",        CountBits(SwordBits)        + " / " + MaxSwords);
-            if (AxeBits          != (AxeBits          = AxeMask          & WeaponBits)) timer.Run.Metadata.SetCustomVariable("axes",          CountBits(AxeBits)          + " / " + MaxAxes);
-            if (MaceBits         != (MaceBits         = MaceMask         & WeaponBits)) timer.Run.Metadata.SetCustomVariable("maces",         CountBits(MaceBits)         + " / " + MaxMaces);
-            if (DaggerBits       != (DaggerBits       = DaggerMask       & WeaponBits)) timer.Run.Metadata.SetCustomVariable("daggers",       CountBits(DaggerBits)       + " / " + MaxDaggers);
-            if (SecretWeaponBits != (SecretWeaponBits = SecretWeaponMask & WeaponBits)) timer.Run.Metadata.SetCustomVariable("secretWeapons", CountBits(SecretWeaponBits) + " / " + MaxSecretWeapons);
+            if (MainWeaponBits   != (MainWeaponBits   = MainWeaponMask   & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("mainWeapons",   CountBits(MainWeaponBits)   + " / " + MaxMainWeapons);
+            if (SwordBits        != (SwordBits        = SwordMask        & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("swords",        CountBits(SwordBits)        + " / " + MaxSwords);
+            if (AxeBits          != (AxeBits          = AxeMask          & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("axes",          CountBits(AxeBits)          + " / " + MaxAxes);
+            if (MaceBits         != (MaceBits         = MaceMask         & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("maces",         CountBits(MaceBits)         + " / " + MaxMaces);
+            if (DaggerBits       != (DaggerBits       = DaggerMask       & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("daggers",       CountBits(DaggerBits)       + " / " + MaxDaggers);
+            if (SecretWeaponBits != (SecretWeaponBits = SecretWeaponMask & MaskedWeaponBits)) timer.Run.Metadata.SetCustomVariable("secretWeapons", CountBits(SecretWeaponBits) + " / " + MaxSecretWeapons);
         }
         if (collectiblesUpdated)
         {
-            int chests = CountBits(ChestBits);
-            int weapons = CountBits(WeaponBits);
+            int chests = CountBits(MaskedChestBits);
+            int weapons = CountBits(MaskedWeaponBits);
             int total = chests + weapons;
             string collectiblesText = total + "/" + MaxCollectibles + "\u2009-\u2009C:" + chests + ",\u2009W:" + weapons;
                                                                                         timer.Run.Metadata.SetCustomVariable("collectibles",  collectiblesText);
@@ -1129,7 +1290,7 @@ startup
 
         TriggeredEvent = null;
         int xyzHashCode = GetXyzHashCodeCurrent();
-        int mapHashCode = current.map;
+        int mapHashCode = MapId;
         List<Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>> localXyzEvents;
         List<Tuple<int, string, List<string>, int[], Func<bool>, Action<bool>>> localMapEvents;
         EventHashMap.TryGetValue(xyzHashCode, out localXyzEvents);
@@ -1154,16 +1315,25 @@ startup
         return true;
     };
     vars.Update = Update;
+#endregion
+
+#region start
 
     // ================================================== start ==================================================
 
     Func<bool> Start = () => CheckEvent(StartEvent);
     vars.Start = Start;
+#endregion
+
+#region reset
 
     // ================================================== reset ==================================================
 
     Func<bool> Reset = () => CheckEvent(ResetEvent);
     vars.Reset = Reset;
+#endregion
+
+#region split
 
     // ================================================== split ==================================================
 
@@ -1173,29 +1343,32 @@ startup
         return CheckEvent(SplitEvent);
     };
     vars.Split = Split;
+#endregion
+
+#region gameTime
 
     // ================================================== gameTime ==================================================
 
     Func<TimeSpan> GameTime = () =>
     {
-        if (current.physicsTicks >= old.physicsTicks)
-            IgtValue += current.physicsTicks - old.physicsTicks;
+        if (PhysicsTicks >= PrevPhysicsTicks)
+            IgtValue += PhysicsTicks - PrevPhysicsTicks;
         // While rewinding, the scaled tick delta is used so that time doesn't run backwards
-        else if (current.scaledTicks >= old.scaledTicks)
-            IgtValue += current.scaledTicks - old.scaledTicks;
+        else if (ScaledTicks >= PrevScaledTicks)
+            IgtValue += ScaledTicks - PrevScaledTicks;
 
-        return TimeSpan.FromSeconds(IgtValue * current.tickMul);
+        return TimeSpan.FromSeconds(IgtValue * TickMul);
     };
     vars.GameTime = GameTime;
-
-    // ====================================================================================================
+#endregion
+#endregion
 
     print("pop_ww.asl " + DateTime.Now.ToString());
 }
 
 init
 {
-    vars.Init(old, current, settings);
+    vars.Init(settings, game);
 }
 
 exit
@@ -1211,7 +1384,7 @@ onReset
 // note that the update block - along with every other block except startup and shutdown - does not run when LiveSplit is not hooked to any game process
 update
 {
-    return vars.Update(old);
+    return vars.Update();
 }
 
 start
