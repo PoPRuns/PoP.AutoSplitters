@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and events of Prince of Persia: The Two Thrones.
+
+     A setting turns on the events listed in Events="slug" (several: "slug,slug").
+     Settings are off by default. State="true" turns one on.
+     A setting with settings inside it is a category.
+     Only multipop reads <MultiPoP>: its category for this game, under which it adds the settings below.
+
+     An event has a Type (Start, Reset, Split or Misc), an Id and filters. It triggers when all its filters pass.
+       Variable="value"            the game variable equals the value ("a, b" means any of them)
+       Variable_Not                is not the value
+       Variable_Below / _AtMost    is < / <= the value
+       Variable_Above / _AtLeast   is > / >= the value
+       PrevVariable                the value on the previous update
+       OnEnter="true"              the filters did not all pass on the previous update
+       Repeatable="true"           the event can trigger again
+
+     The position attributes describe a box. Use any mix of them: an axis with none of them is not checked.
+       XMin XMax YMin YMax ZMin ZMax   lower and upper bounds
+       X Y Z                           an exact coordinate, or the centre of a range
+       Range, or XyRange ZRange        the range around X, Y and Z
+       Position="..."                  Current (default): the position is in the box. Old: the previous position was.
+                                       CurrentOnly: it has just entered the box. OldOnly: it has just left it.
+     A box bounded on every axis, or else MapId, also decides where the event is looked up.
+     Any other event is checked on every update.
+
+     Give every setting and event a unique Id. Order the attributes like this, one line each:
+       Setting: 1. Id, Label, Events   2. ToolTip             3. State if needed
+       Event:   1. Type, Id            2. MapId and position  3. the other filters
+-->
+<Game>
+    <MultiPoP>
+        <Setting Id="MultiPoPT2T" Label="Prince of Persia: The Two Thrones" Events="T2TStartLoad,T2TStartNew" State="true" ToolTip="Start/split for T2T">
+            <Setting
+                Id="T2TStartSplit" Label="Start New Game" Events="T2TStartLoadSplit,T2TStartNewSplit"
+                ToolTip="Split on starting a T2T run"
+                State="true"
+            />
+        </Setting>
+    </MultiPoP>
+    <Settings>
+        <Setting
+            Id="TheRamparts" Label="The Ramparts" Events="TheRamparts"
+            ToolTip="Split after the harbor district save fountain"
+        />
+        <Setting
+            Id="HarborDistrict" Label="The Harbor District" Events="HarborDistrict"
+            ToolTip="Split after first palace save fountain"
+        />
+        <Setting
+            Id="ThePalace" Label="The Palace" Events="ThePalace"
+            ToolTip="Split at the end of throne room"
+        />
+        <Setting
+            Id="TrappedHallway" Label="The Trapped Hallway" Events="TrappedHallway"
+            ToolTip="Split at end of trapped hallway at the cutscene"
+        />
+        <Setting
+            Id="TheSewers" Label="The Sewers" Events="TheSewers"
+            ToolTip="Split on finishing the sewers dark prince section"
+        />
+        <Setting
+            Id="TheSewerz" Label="The Sewers (alternate)" Events="TheSewerz"
+            ToolTip="Split just before the tunnels save fountain"
+        />
+        <Setting
+            Id="TheFortress" Label="The Fortress" Events="TheFortress"
+            ToolTip="Split just before entering the first Chariot"
+        />
+        <Setting
+            Id="Chariot1" Label="Chariot 1" Events="Chariot1"
+            ToolTip="Split on finishing the first chariot"
+        />
+        <Setting
+            Id="LowerCity" Label="The Lower City" Events="LowerCity"
+            ToolTip="Split after the lower city dark prince section"
+        />
+        <Setting
+            Id="LowerCityRooftops" Label="The Lower City Rooftops" Events="LowerCityRooftops"
+            ToolTip="Split after killing Klompa"
+        />
+        <Setting
+            Id="ArenaDeload" Label="Arena Deload" Events="ArenaDeload"
+            ToolTip="Split at the black crushers in the arena dark prince section"
+        />
+        <Setting
+            Id="TheBalconies" Label="The Balconies" Events="TheBalconies"
+            ToolTip="Split on exiting the room with the slomo gate"
+        />
+        <Setting
+            Id="DarkAlley" Label="The Dark Alley" Events="DarkAlley"
+            ToolTip="Split on entering the cutscene at start of temple rooftops"
+        />
+        <Setting
+            Id="TheTempleRooftops" Label="The Temple Rooftops" Events="TheTempleRooftops"
+            ToolTip="Split on entering the door into temple"
+        />
+        <Setting
+            Id="TheTempleRooftopz" Label="The Temple Rooftops (alternate)" Events="TheTempleRooftopz"
+            ToolTip="Split on the ledge after the temple cutscene"
+        />
+        <Setting
+            Id="TheTemple" Label="The Temple" Events="TheTemple"
+            ToolTip="Split on finishing the temple dark prince section"
+        />
+        <Setting
+            Id="TheMarketplace" Label="The Marketplace" Events="TheMarketplace"
+            ToolTip="Split at save fountain before cutscene drop"
+        />
+        <Setting
+            Id="MarketDistrict" Label="The Market District" Events="MarketDistrict"
+            ToolTip="Split at the save fountain after the long cutscene"
+        />
+        <Setting
+            Id="TheBrothel" Label="The Brothel" Events="TheBrothel"
+            ToolTip="Split on finishing the brothel dark prince section"
+        />
+        <Setting
+            Id="ThePlaza" Label="The Plaza" Events="ThePlaza"
+            ToolTip="Split at the door after Mahasti fight"
+        />
+        <Setting
+            Id="TheUpperCity" Label="The Upper City" Events="TheUpperCity"
+            ToolTip="Split just before the skippable Farah cutscene"
+        />
+        <Setting
+            Id="CityGarderns" Label="The City Garderns" Events="CityGarderns"
+            ToolTip="Split just before the Stone Guardian encounter"
+        />
+        <Setting
+            Id="ThePromenade" Label="The Promenade" Events="ThePromenade"
+            ToolTip="Split on entering the royal workshop"
+        />
+        <Setting
+            Id="RoyalWorkshop" Label="Royal Workshop" Events="RoyalWorkshop"
+            ToolTip="Split on entering the king's road"
+        />
+        <Setting
+            Id="KingsRoad" Label="The King's Road" Events="KingsRoad"
+            ToolTip="Split on defeating the twins"
+        />
+        <Setting
+            Id="KingzRoad" Label="The King's Road (alternate)" Events="KingzRoad"
+            ToolTip="Split on the transition to palace entrance after twins fight"
+        />
+        <Setting
+            Id="PalaceEntrance" Label="The Palace Entrance" Events="PalaceEntrance"
+            ToolTip="Split on entering the elevator cutscene"
+        />
+        <Setting
+            Id="HangingGardens" Label="The Hanging Gardens" Events="HangingGardens"
+            ToolTip="Split at the swing pole before the last sand gate"
+        />
+        <Setting
+            Id="HangingGardenz" Label="The Hanging Gardens (alternate)" Events="HangingGardenz"
+            ToolTip="Split at the structure's mind save fountain"
+        />
+        <Setting
+            Id="StructuresMind" Label="The Structure's Mind" Events="StructuresMind"
+            ToolTip="Split at the cutscene after the puzzle"
+        />
+        <Setting
+            Id="StructurezMind" Label="The Structure's Mind (alternate)" Events="StructurezMind"
+            ToolTip="Split after the transition to Well of Ancestors"
+        />
+        <Setting
+            Id="BottomofWell" Label="Bottom of the Well" Events="BottomofWell"
+            ToolTip="Split after the death abuse at the bottom of the well"
+        />
+        <Setting
+            Id="WellofAncestors" Label="The Well of Ancestors" Events="WellofAncestors"
+            ToolTip="Split on finishing the well dark prince section"
+        />
+        <Setting
+            Id="TheLabyrinth" Label="The Labyrinth" Events="TheLabyrinth"
+            ToolTip="Split on entering the underground cave after breakable wall"
+        />
+        <Setting
+            Id="CaveDeath" Label="Underground Cave Death" Events="CaveDeath"
+            ToolTip="Split on the death abuse at the end of underground cave (for zipping categories)"
+        />
+        <Setting
+            Id="UndergroundCave" Label="The Underground Cave" Events="UndergroundCave"
+            ToolTip="Split on entering the kitchen"
+        />
+        <Setting
+            Id="LowerTower" Label="The Lower Tower" Events="LowerTower"
+            ToolTip="Split on entering the trap corridor after lower tower"
+        />
+        <Setting
+            Id="MiddleTower" Label="The Middle Tower" Events="MiddleTower"
+            ToolTip="Split on entering the trap corridor after middle tower"
+        />
+        <Setting
+            Id="UpperTower" Label="The Upper Tower" Events="UpperTower"
+            ToolTip="Split at the upper tower save fountain"
+        />
+        <Setting
+            Id="TheTerrace" Label="The Terrace" Events="TheTerrace"
+            ToolTip="Split on entering the mental realm"
+        />
+        <Setting
+            Id="MentalRealm" Label="The Mental Realm" Events="MentalRealm"
+            ToolTip="Split on finishing the game"
+        />
+        <Setting
+            Id="T2TLU1" Label="Life Upgrade 1" Events="T2TLU1"
+            ToolTip="Split after obtaining the first life upgrade in Tunnels"
+        />
+        <Setting
+            Id="T2TLU2" Label="Life Upgrade 2" Events="T2TLU2"
+            ToolTip="Split after obtaining the second life upgrade in Lower City Rooftops"
+        />
+        <Setting
+            Id="T2TLU3" Label="Life Upgrade 3" Events="T2TLU3"
+            ToolTip="Split after obtaining the third life upgrade in Temple"
+        />
+        <Setting
+            Id="T2TLU4" Label="Life Upgrade 4" Events="T2TLU4"
+            ToolTip="Split after obtaining the fourth life upgrade in Tunnels"
+        />
+        <Setting
+            Id="T2TLU5" Label="Life Upgrade 5" Events="T2TLU5"
+            ToolTip="Split after obtaining the fifth life upgrade in Canal"
+        />
+        <Setting
+            Id="T2TLU6" Label="Life Upgrade 6" Events="T2TLU6"
+            ToolTip="Split after obtaining the sixth life upgrade in Middle Tower"
+        />
+    </Settings>
+    <Events>
+        <Event
+            Type="Start" Id="StartLoad"
+            X="-408.3" Y="116.9" Z="61.9" Range="0.5"
+            PrevSaveLoad="0" SaveLoad="1"
+        />
+        <Event
+            Type="Reset" Id="ResetLoad"
+            X="-408.3" Y="116.9" Z="61.9" Range="0.5"
+            SaveLoad="0"
+        />
+        <Event
+            Type="Start" Id="StartNew"
+            X="-405" Y="117" Z="62" Range="5"
+            PosX_AtLeast="-404.9" PosX_AtMost="-404.8" XCam_AtLeast="0.8318" XCam_AtMost="0.832" YCam_AtLeast="0.108" YCam_AtMost="0.1082" OnEnter="true"
+        />
+        <Event
+            Type="Reset" Id="ResetNew"
+            X="-443" Y="123" Z="57" Range="5"
+            PosX_AtLeast="-443" PosX_AtMost="-442.9" YCam="0"
+        />
+        <Event
+            Type="Split" Id="TheRamparts"
+            XMin="-271" XMax="-265" YMin="187" YMax="188" ZMin="74" ZMax="75"
+        />
+        <Event
+            Type="Split" Id="HarborDistrict"
+            XMin="-93" XMax="-88" YMin="236.2" YMax="238" ZMin="83" ZMax="88"
+        />
+        <Event
+            Type="Split" Id="ThePalace"
+            X="-35" Y="232" Z="147" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="TrappedHallway"
+            X="-52" Y="134" Z="76" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="TheSewerz"
+            XMin="-100" XMax="-96" YMin="-83" YMax="-79" ZMin="19.9" ZMax="20"
+        />
+        <Event
+            Type="Split" Id="TheSewers"
+            X="-89" Y="-15" Z="5" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="TheFortress"
+            X="-71" Y="10" Z="44" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="Chariot1"
+            XMin="-443.37" XMax="-443.36" YMin="355.80" YMax="355.81" ZMin="57.71" ZMax="57.72"
+        />
+        <Event
+            Type="Split" Id="LowerCity"
+            X="-318" Y="330" Z="96" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="LowerCityRooftops"
+            XMin="-261.5" XMax="-261" YMin="318" YMax="319.5" ZMin="46" ZMax="48"
+        />
+        <Event
+            Type="Split" Id="ArenaDeload"
+            XMin="-256.1" XMax="-251.9" YMin="358" YMax="361.5" ZMin="53.9" ZMax="63.3"
+        />
+        <Event
+            Type="Split" Id="TheBalconies"
+            XMin="-194" XMax="-190" YMin="328" YMax="329.7" ZMin="32.6" ZMax="33.6"
+        />
+        <Event
+            Type="Split" Id="DarkAlley"
+            XMin="-114" XMax="-110" YMin="328" YMax="338" ZMin="55" ZMax="59"
+        />
+        <Event
+            Type="Split" Id="TheTempleRooftops"
+            XMin="-122.6" XMax="-117.7" YMin="421.6" YMax="423" ZMin="107" ZMax="108.1"
+        />
+        <Event
+            Type="Split" Id="TheTempleRooftopz"
+            XMin="-126" XMax="-125" YMin="424" YMax="426" ZMin="100" ZMax="100.1"
+        />
+        <Event
+            Type="Split" Id="TheTemple"
+            XMin="-213" XMax="-210" YMin="419.0" YMax="421" ZMin="80.5" ZMax="82.5"
+        />
+        <Event
+            Type="Split" Id="TheMarketplace"
+            XMin="-213" XMax="-207" YMin="484" YMax="490" ZMin="101" ZMax="103"
+        />
+        <Event
+            Type="Split" Id="MarketDistrict"
+            XMin="-185.5" XMax="-175.5" YMin="524" YMax="530" ZMin="90" ZMax="92"
+        />
+        <Event
+            Type="Split" Id="TheBrothel"
+            XMin="-152.3" XMax="-152.0" YMin="549.8" YMax="549.9" ZMin="91.8" ZMax="92"
+        />
+        <Event
+            Type="Split" Id="ThePlaza"
+            XMin="-104" XMax="-100" YMin="548" YMax="553" ZMin="105.5" ZMax="106.1"
+        />
+        <Event
+            Type="Split" Id="TheUpperCity"
+            XMin="-124.5" XMax="-122.5" YMin="500" YMax="505" ZMin="97" ZMax="99"
+        />
+        <Event
+            Type="Split" Id="CityGarderns"
+            X="-63" Y="390" Z="85" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="ThePromenade"
+            XMin="-3" XMax="-1" YMin="515" YMax="519" ZMin="72" ZMax="75"
+        />
+        <Event
+            Type="Split" Id="RoyalWorkshop"
+            XMin="58" XMax="62" YMin="470" YMax="480" ZMin="79" ZMax="81"
+        />
+        <Event
+            Type="Split" Id="KingsRoad"
+            XMin="91.9289" XMax="91.9290" YMin="230.0479" YMax="230.0480" ZMin="70.9877" ZMax="70.9879"
+        />
+        <Event
+            Type="Split" Id="KingzRoad"
+            XMin="53" XMax="70" YMin="240" YMax="250" ZMin="70" ZMax="73"
+        />
+        <Event
+            Type="Split" Id="PalaceEntrance"
+            X="31" Y="271" Z="126" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="HangingGardens"
+            XMin="26" XMax="28" YMin="211" YMax="213" ZMin="191" ZMax="193"
+        />
+        <Event
+            Type="Split" Id="HangingGardenz"
+            XMin="5.2" XMax="5.4" YMin="213.5" YMax="215.6" ZMin="194.9" ZMax="196.2"
+        />
+        <Event
+            Type="Split" Id="StructuresMind"
+            X="-30" Y="245" Z="179" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="StructurezMind"
+            XMin="5" XMax="12" YMin="243" YMax="265" ZMin="104" ZMax="104.1"
+        />
+        <Event
+            Type="Split" Id="BottomofWell"
+            XMin="-21.35" XMax="-21.34" YMin="252.67" YMax="252.68" ZMin="20.95" ZMax="20.96"
+        />
+        <Event
+            Type="Split" Id="WellofAncestors"
+            X="-13" Y="241" Z="1" Range="10"
+            PrevPrinceAction_Not="17" PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="CaveDeath"
+            XMin="5.99" XMax="6.00" YMin="306.96" YMax="306.97" ZMin="42" ZMax="42.01"
+        />
+        <Event
+            Type="Split" Id="TheLabyrinth"
+            XMin="-25.5" XMax="-23" YMin="325" YMax="338" ZMin="35.9" ZMax="37.5"
+        />
+        <Event
+            Type="Split" Id="UndergroundCave"
+            XMin="-11" XMax="-9" YMin="327" YMax="334" ZMin="73" ZMax="74"
+        />
+        <Event
+            Type="Split" Id="LowerTower"
+            XMin="-5" XMax="-3" YMin="316" YMax="317.5" ZMin="139.9" ZMax="140.1"
+        />
+        <Event
+            Type="Split" Id="MiddleTower"
+            XMin="-18" XMax="-12" YMin="303" YMax="305" ZMin="184.8" ZMax="185.1"
+        />
+        <Event
+            Type="Split" Id="UpperTower"
+            XMin="-8" XMax="-7" YMin="296" YMax="298" ZMin="226.9" ZMax="227"
+        />
+        <Event
+            Type="Split" Id="TheTerrace"
+            XMin="-7.2" XMax="-6.9" YMin="245.6" YMax="245.9" ZMin="677" ZMax="679"
+        />
+        <Event
+            Type="Split" Id="MentalRealm"
+            XMin="189" XMax="194" YMin="318" YMax="330" ZMin="540" ZMax="560"
+            PrinceAction="17"
+        />
+        <Event
+            Type="Split" Id="T2TLU1"
+            XMin="-14.9972" XMax="-14.9970" YMin="-112.8152" YMax="-112.8150" ZMin="20.0732" ZMax="20.0734"
+        />
+        <Event
+            Type="Split" Id="T2TLU2"
+            XMin="-302.0919" XMax="-302.0917" YMin="370.8710" YMax="370.8712" ZMin="52.858" ZMax="52.8582"
+        />
+        <Event
+            Type="Split" Id="T2TLU3"
+            XMin="-187.3369" XMax="-187.3367" YMin="-455.9863" YMax="455.9865" ZMin="78.0330" ZMax="78.0332"
+        />
+        <Event
+            Type="Split" Id="T2TLU4"
+            XMin="-55.0147" XMax="-55.0145" YMin="395.7608" YMax="395.761" ZMin="72.0774" ZMax="72.0776"
+        />
+        <Event
+            Type="Split" Id="T2TLU5"
+            XMin="-30.1223" XMax="-30.1221" YMin="281.8893" YMax="281.8895" ZMin="104.0796" ZMax="104.0798"
+        />
+        <Event
+            Type="Split" Id="T2TLU6"
+            XMin="-23.9663" XMax="-23.9661" YMin="253.9438" YMax="253.944" ZMin="183.0634" ZMax="183.0636"
+        />
+    </Events>
+</Game>

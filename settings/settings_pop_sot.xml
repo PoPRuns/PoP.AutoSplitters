@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and events of Prince of Persia: The Sands of Time.
+
+     A setting turns on the events listed in Events="slug" (several: "slug,slug").
+     Settings are off by default. State="true" turns one on.
+     A setting with settings inside it is a category.
+     Only multipop reads <MultiPoP>: its category for this game, under which it adds the settings below.
+
+     An event has a Type (Start, Reset, Split or Misc), an Id and filters. It triggers when all its filters pass.
+       Variable="value"            the game variable equals the value ("a, b" means any of them)
+       Variable_Not                is not the value
+       Variable_Below / _AtMost    is < / <= the value
+       Variable_Above / _AtLeast   is > / >= the value
+       PrevVariable                the value on the previous update
+       OnEnter="true"              the filters did not all pass on the previous update
+       Repeatable="true"           the event can trigger again
+
+     The position attributes describe a box. Use any mix of them: an axis with none of them is not checked.
+       XMin XMax YMin YMax ZMin ZMax   lower and upper bounds
+       X Y Z                           an exact coordinate, or the centre of a range
+       Range, or XyRange ZRange        the range around X, Y and Z
+       Position="..."                  Current (default): the position is in the box. Old: the previous position was.
+                                       CurrentOnly: it has just entered the box. OldOnly: it has just left it.
+     A box bounded on every axis, or else MapId, also decides where the event is looked up.
+     Any other event is checked on every update.
+
+     Give every setting and event a unique Id. Order the attributes like this, one line each:
+       Setting: 1. Id, Label, Events   2. ToolTip             3. State if needed
+       Event:   1. Type, Id            2. MapId and position  3. the other filters
+-->
+<Game>
+    <MultiPoP>
+        <Setting Id="MultiPoPSoT" Label="Prince of Persia: The Sands of Time" Events="SoTStart" State="true" ToolTip="Start/split for SoT">
+            <Setting
+                Id="SoTStartSplit" Label="Start New Game" Events="SoTStartSplit"
+                ToolTip="Split on starting an SoT run"
+                State="true"
+            />
+        </Setting>
+    </MultiPoP>
+    <Settings>
+        <Setting
+            Id="GasStation" Label="Enter Treasure Vaults" Events="GasStation"
+            ToolTip="Split just before the first save prompt"
+            State="true"
+        />
+        <Setting
+            Id="SandsUnleashed" Label="Sands Unleashed" Events="SandsUnleashed"
+            ToolTip="Split on starting the first fight after the CGI cutscene"
+            State="true"
+        />
+        <Setting
+            Id="FirstGuestRoom" Label="First Guest Room" Events="FirstGuestRoom"
+            ToolTip="Split on entering the first guest room"
+        />
+        <Setting
+            Id="SultanChamberZipless" Label="The Sultan's Chamber" Events="SultanChamberZipless"
+            ToolTip="Split on entering the Sultan's chamber at the cutscene"
+        />
+        <Setting
+            Id="SultanChamber" Label="The Sultan's Chamber (death)" Events="SultanChamber"
+            ToolTip="Split at the death abuse in Sultan's chamber"
+        />
+        <Setting
+            Id="PalaceDefence" Label="The Palace's Defence System" Events="PalaceDefence"
+            ToolTip="Split on exiting the palace defense system"
+        />
+        <Setting
+            Id="DadStart" Label="The Sand King" Events="DadStart"
+            ToolTip="Split on starting the fight with the Sand King"
+        />
+        <Setting
+            Id="DadDead" Label="Death of the Sand King" Events="DadDead"
+            ToolTip="Split at the end of the fight on loading the next area"
+            State="true"
+        />
+        <Setting
+            Id="TheWarehouse" Label="The Warehouse" Events="TheWarehouse"
+            ToolTip="Split on hitting the button to let Farah enter Warehouse"
+        />
+        <Setting
+            Id="TheZoo" Label="The Sultan's Zoo" Events="TheZoo"
+            ToolTip="Split on entering the zoo"
+        />
+        <Setting
+            Id="BirdCage" Label="Atop a Bird Cage" Events="BirdCage"
+            ToolTip="Split at the 'Atop a bird cage' save vortex"
+        />
+        <Setting
+            Id="CliffWaterfalls" Label="Cliffs and Waterfall" Events="CliffWaterfalls"
+            ToolTip="Split at the start of cliffs and waterfall"
+        />
+        <Setting
+            Id="TheBathsZipless" Label="The Baths" Events="TheBathsZipless"
+            ToolTip="Split at the end of cliffs and Waterfall"
+        />
+        <Setting
+            Id="TheBaths" Label="The Baths (death)" Events="TheBaths"
+            ToolTip="Split on death abuse at the start of baths"
+        />
+        <Setting
+            Id="SecondSword" Label="Second Sword" Events="SecondSword"
+            ToolTip="Split on obtaining the second sword at baths"
+        />
+        <Setting
+            Id="TheDaybreak" Label="Daybreak" Events="TheDaybreak"
+            ToolTip="Split at the start of daybreak"
+        />
+        <Setting
+            Id="TheMesshall" Label="Soldiers' Mess Hall (death)" Events="TheMesshall"
+            ToolTip="Split on death abuse in the mess hall"
+        />
+        <Setting
+            Id="DrawbridgeTower" Label="Drawbridge Tower" Events="DrawbridgeTower"
+            ToolTip="Split near the first lever at Drawbridge Tower"
+        />
+        <Setting
+            Id="BrokenBridge" Label="A Broken Bridge" Events="BrokenBridge"
+            ToolTip="Split at the end of the collapsing bridge"
+        />
+        <Setting
+            Id="TheCavesZipless" Label="The Caves" Events="TheCavesZipless"
+            ToolTip="Split on entering the caves after the door"
+        />
+        <Setting
+            Id="TheCaves" Label="The Caves (alternate)" Events="TheCaves"
+            ToolTip="Split on the beam at the start of Waterfall"
+        />
+        <Setting
+            Id="TheWaterfall" Label="The Waterfall" Events="TheWaterfall"
+            ToolTip="Split at the end of the descent in Waterfall"
+        />
+        <Setting
+            Id="TheUGReservoirZipless" Label="Enter Underground Reservoir" Events="TheUGReservoirZipless"
+            ToolTip="Split on entering the underground reservoir"
+        />
+        <Setting
+            Id="OutOfTheWell" Label="Out Of The Well" Events="OutOfTheWell"
+            ToolTip="Split when exiting the well"
+        />
+        <Setting
+            Id="TheUGReservoir" Label="Exit Underground Reservoir" Events="TheUGReservoir"
+            ToolTip="Split after the well, when passing through the archway"
+        />
+        <Setting
+            Id="TheSultanHarem" Label="The Sultan's Harem" Events="TheSultanHarem"
+            ToolTip="Split on the sultan's harem"
+        />
+        <Setting
+            Id="WhatDidYouCallMe" Label="What Did You Call Me" Events="WhatDidYouCallMe"
+            ToolTip="Split on The Sultan's Harem battle beginning"
+        />
+        <Setting
+            Id="HallofLearning" Label="The Hall of Learning" Events="HallofLearning"
+            ToolTip="Split on entering the hall of learning"
+        />
+        <Setting
+            Id="TheObservatory" Label="Observatory (death)" Events="TheObservatory"
+            ToolTip="Split on death abuse at the end of observatory"
+        />
+        <Setting
+            Id="ObservatoryEnter" Label="Enter Observatory" Events="ObservatoryEnter"
+            ToolTip="Split on enter the observatory"
+        />
+        <Setting
+            Id="ObservatoryExit" Label="Exit Observatory" Events="ObservatoryExit"
+            ToolTip="Split on exiting the observatory"
+        />
+        <Setting
+            Id="HoLCourtyardsExit" Label="Exit Hall of Learning Courtyards" Events="HoLCourtyardsExit"
+            ToolTip="Split on exiting hall of learning courtyards"
+        />
+        <Setting
+            Id="TheAzadPrison" Label="The Azad Prison" Events="TheAzadPrison"
+            ToolTip="Split on entering the prison"
+        />
+        <Setting
+            Id="TortureChamberZipless" Label="Torture Chamber" Events="TortureChamberZipless"
+            ToolTip="Split on entering the torture chamber"
+        />
+        <Setting
+            Id="TortureChamber" Label="Torture Chamber (death)" Events="TortureChamber"
+            ToolTip="Split on death abuse at the start of torture chamber"
+        />
+        <Setting
+            Id="TheElevator" Label="The Elevator" Events="TheElevator"
+            ToolTip="Split on entering the elevator"
+        />
+        <Setting
+            Id="TheDreamZipless" Label="A Magic Cavern" Events="TheDreamZipless"
+            ToolTip="Split at the start of the long unskippable cutscene"
+        />
+        <Setting
+            Id="TheDream" Label="A Magic Cavern (alternate)" Events="TheDream"
+            ToolTip="Split at the start of the 'infinite' stairs"
+        />
+        <Setting
+            Id="TheTomb" Label="The Tomb" Events="TheTomb"
+            ToolTip="Split at the start of the tomb"
+        />
+        <Setting
+            Id="TowerofDawn" Label="Tower of Dawn" Events="TowerofDawn"
+            ToolTip="Split at the start of the ascent back up the Tower of Dawn"
+        />
+        <Setting
+            Id="SettingSun" Label="Setting Sun" Events="SettingSun"
+            ToolTip="Split on the Ladder near the setting sun save"
+        />
+        <Setting
+            Id="HonorGlory" Label="Honor and Glory" Events="HonorGlory"
+            ToolTip="Split on starting the last fight with enemies"
+            State="true"
+        />
+        <Setting
+            Id="GrandRewind" Label="Grand Rewind" Events="GrandRewind"
+            ToolTip="Split on starting the Vizier fight"
+            State="true"
+        />
+        <Setting
+            Id="SoTEnd" Label="The End" Events="SoTEndCredits,SoTEndVizier"
+            ToolTip="Split on defeating the Vizier or hitting the credits trigger"
+            State="true"
+        />
+        <Setting
+            Id="SoTLU" Label="Life Upgrades" Events="SoTLU"
+            ToolTip="Split on obtaining each life upgrade"
+        />
+    </Settings>
+    <Events>
+        <Event
+            Type="Start" Id="Start"
+            XMin="-103.264" XMax="-103.262" YMin="-4.8" YMax="-4.798" ZMin="1.341" ZMax="1.343"
+            PrevStartValue_Not="1" StartValue="1" XCam_AtMost="-92.8"
+        />
+        <Event
+            Type="Reset" Id="Reset"
+            XMin="-103.264" XMax="-103.262" YMin="-4.8" YMax="-4.798" ZMin="1.341" ZMax="1.343"
+            XCam_AtMost="-92" XCam_Above="-92.8"
+        />
+        <Event
+            Type="Split" Id="GasStation"
+            XMin="252" XMax="258" YMin="130.647" YMax="134" ZMin="22.999" ZMax="23.001"
+        />
+        <Event
+            Type="Split" Id="SandsUnleashed"
+            XMin="-6.177" XMax="-6.175" YMin="62.905" YMax="62.907" ZMin="7.604" ZMax="7.606"
+        />
+        <Event
+            Type="Split" Id="FirstGuestRoom"
+            XMin="30.297" XMax="30.299" YMin="42.126" YMax="42.128" ZMin="12.998" ZMax="13"
+        />
+        <Event
+            Type="Split" Id="SultanChamberZipless"
+            XMin="98.445" XMax="98.447" YMin="39.567" YMax="39.57" ZMin="-8.96" ZMax="-8.958"
+        />
+        <Event
+            Type="Split" Id="SultanChamber"
+            XMin="134.137" XMax="134.139" YMin="54.990" YMax="54.992" ZMin="-32.791" ZMax="-32.789"
+        />
+        <Event
+            Type="Split" Id="PalaceDefence"
+            XMin="4.547" XMax="8.851" YMin="40.494" YMax="47.519" ZMin="-39.001" ZMax="-38.999"
+        />
+        <Event
+            Type="Split" Id="DadStart"
+            XMin="6.714" XMax="6.716" YMin="57.698" YMax="57.7" ZMin="21.005" ZMax="21.007"
+        />
+        <Event
+            Type="Split" Id="DadDead"
+            XMin="-6.001" XMax="-5.999" YMin="-18.6" YMax="-18.4" ZMin="1.998" ZMax="2.001"
+        />
+        <Event
+            Type="Split" Id="TheWarehouse"
+            XMin="-73.352" XMax="-71.233" YMin="-28.5" YMax="-26.868" ZMin="-1.001" ZMax="-0.818"
+        />
+        <Event
+            Type="Split" Id="TheZoo"
+            XMin="-141.299" XMax="-139.797" YMin="-47.21" YMax="-42.801" ZMin="-31.1" ZMax="-30.9"
+        />
+        <Event
+            Type="Split" Id="BirdCage"
+            XMin="-211" XMax="-208" YMin="-23" YMax="-21" ZMin="-9" ZMax="-8.8"
+        />
+        <Event
+            Type="Split" Id="CliffWaterfalls"
+            XMin="-233.6" XMax="-231.4" YMin="33.7" YMax="35" ZMin="-42.6" ZMax="-42.4"
+        />
+        <Event
+            Type="Split" Id="TheBathsZipless"
+            XMin="-215.85" XMax="-214.089" YMin="54.261" YMax="58.699" ZMin="-43.501" ZMax="-43.499"
+        />
+        <Event
+            Type="Split" Id="TheBaths"
+            XMin="-211.427" XMax="-211.425" YMin="56.602" YMax="56.604" ZMin="-43.501" ZMax="-43.499"
+        />
+        <Event
+            Type="Split" Id="SecondSword"
+            XMin="-106.819" XMax="-106.817" YMin="81.097" YMax="81.099" ZMin="-27.269" ZMax="-27.267"
+        />
+        <Event
+            Type="Split" Id="TheDaybreak"
+            XMin="-76" XMax="-70" YMin="192.4" YMax="197.6" ZMin="-56.6" ZMax="-54"
+        />
+        <Event
+            Type="Split" Id="TheMesshall"
+            XMin="-183.267" XMax="-183.265" YMin="234.685" YMax="234.687" ZMin="-37.528" ZMax="-37.526"
+        />
+        <Event
+            Type="Split" Id="DrawbridgeTower"
+            XMin="-267" XMax="-262" YMin="232" YMax="267" ZMin="-35.6" ZMax="-35.5"
+        />
+        <Event
+            Type="Split" Id="BrokenBridge"
+            XMin="-265" XMax="-257" YMin="159" YMax="167" ZMin="-13.6" ZMax="-13.4"
+        />
+        <Event
+            Type="Split" Id="TheCavesZipless"
+            XMin="-303" XMax="-297.5" YMin="112" YMax="113.5" ZMin="-56.1" ZMax="-55.9"
+        />
+        <Event
+            Type="Split" Id="TheCaves"
+            XMin="-246.839" XMax="-241.677" YMin="78.019" YMax="87.936" ZMin="-71.731" ZMax="-70.7"
+        />
+        <Event
+            Type="Split" Id="TheWaterfall"
+            XMin="-242" XMax="-240.5" YMin="79.5" YMax="83" ZMin="-121" ZMax="-118"
+        />
+        <Event
+            Type="Split" Id="TheUGReservoirZipless"
+            XMin="-121" XMax="-110" YMin="-9" YMax="-7" ZMin="-154.1" ZMax="-153.9"
+        />
+        <Event
+            Type="Split" Id="OutOfTheWell"
+            XMin="-62.93" XMax="-62.61" YMin="58.10" YMax="58.12" ZMin="-26.18" ZMax="-24.09"
+        />
+        <Event
+            Type="Split" Id="TheUGReservoir"
+            XMin="-51.477" XMax="-48.475" YMin="72.155" YMax="73.657" ZMin="-24.802" ZMax="-24.799"
+        />
+        <Event
+            Type="Split" Id="TheSultanHarem"
+            XMin="-9.3" XMax="-6.604" YMin="148.46" YMax="151.7" ZMin="-24" ZMax="-23.8"
+        />
+        <Event
+            Type="Split" Id="WhatDidYouCallMe"
+            XMin="35.90" XMax="38" YMin="134.01" YMax="137" ZMin="-23.99" ZMax="-23.8"
+        />
+        <Event
+            Type="Split" Id="HallofLearning"
+            XMin="73" XMax="79" YMin="161" YMax="163" ZMin="-24.1" ZMax="-23.9"
+        />
+        <Event
+            Type="Split" Id="TheObservatory"
+            XMin="139.231" XMax="139.233" YMin="162.556" YMax="162.558" ZMin="-29.502" ZMax="-29.5"
+        />
+        <Event
+            Type="Split" Id="ObservatoryEnter"
+            XMin="86.778" XMax="88.996" YMin="183.5" YMax="186.2" ZMin="-23.5" ZMax="-23.5"
+        />
+        <Event
+            Type="Split" Id="ObservatoryExit"
+            XMin="137" XMax="141" YMin="164" YMax="164.67" ZMin="-29.5" ZMax="-29.2"
+        />
+        <Event
+            Type="Split" Id="HoLCourtyardsExit"
+            XMin="72" XMax="77" YMin="90" YMax="95.7" ZMin="-27.1" ZMax="-26.9"
+        />
+        <Event
+            Type="Split" Id="TheAzadPrison"
+            XMin="190" XMax="195" YMin="-21" YMax="-19" ZMin="-17.6" ZMax="-17.3"
+        />
+        <Event
+            Type="Split" Id="TortureChamberZipless"
+            XMin="187.5" XMax="192.5" YMin="-39" YMax="-37.5" ZMin="-119.1" ZMax="-118.9"
+        />
+        <Event
+            Type="Split" Id="TortureChamber"
+            XMin="189.999" XMax="190.001" YMin="-43.278" YMax="-43.276" ZMin="-119.001" ZMax="-118.999"
+        />
+        <Event
+            Type="Split" Id="TheElevator"
+            XMin="74" XMax="75" YMin="-46.751" YMax="-43.252" ZMin="-34" ZMax="-33"
+        />
+        <Event
+            Type="Split" Id="TheDreamZipless"
+            XMin="99" XMax="101" YMin="-11" YMax="-10" ZMin="-56" ZMax="-54"
+        />
+        <Event
+            Type="Split" Id="TheDream"
+            XMin="95.8" XMax="96" YMin="-25.1" YMax="-24.9" ZMin="-74.9" ZMax="-74.7"
+        />
+        <Event
+            Type="Split" Id="TheTomb"
+            XMin="100.643" XMax="100.645" YMin="-11.543" YMax="-11.541" ZMin="-67.588" ZMax="-67.586"
+        />
+        <Event
+            Type="Split" Id="TowerofDawn"
+            XMin="35.5" XMax="35.7" YMin="-50" YMax="-39" ZMin="-32" ZMax="-30"
+        />
+        <Event
+            Type="Split" Id="SettingSun"
+            XMin="60" XMax="61" YMin="-58" YMax="-57" ZMin="30" ZMax="32"
+        />
+        <Event
+            Type="Split" Id="HonorGlory"
+            XMin="81" XMax="82" YMin="-60.3" YMax="-59.7" ZMin="89" ZMax="90"
+        />
+        <Event
+            Type="Split" Id="GrandRewind"
+            XMin="660.376" XMax="660.378" YMin="190.980" YMax="190.983" ZMin="0.432" ZMax="0.434"
+        />
+        <Event
+            Type="Split" Id="SoTEndVizier"
+            X="660" Y="213" Z="0" XyRange="10" ZRange="3"
+            VizierHealth="4"
+        />
+        <Event
+            Type="Split" Id="SoTEndCredits"
+            XMin="658.26" XMax="661.46" YMin="210.92" YMax="213.72" ZMin="9.8" ZMax="12.5"
+            Rewind="0"
+        />
+        <Event
+            Type="Split" Id="SoTLU"
+            XMin="-492.608" XMax="-492.606" YMin="-248.833" YMax="-248.831" ZMin="0.219" ZMax="0.221"
+            OnEnter="true" Repeatable="true"
+        />
+    </Events>
+</Game>

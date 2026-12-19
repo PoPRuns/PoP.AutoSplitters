@@ -159,25 +159,7 @@ startup
 
     // ================================================== coordinate checks ==================================================
 
-    Func<float, float, float, bool> InBounds = (min, max, coord) => coord >= min && coord <= max;
-    Func<float, float, bool> InXBoundsOld = (min, max) => PrevPosX >= min && PrevPosX <= max;
-    Func<float, float, bool> InYBoundsOld = (min, max) => PrevPosY >= min && PrevPosY <= max;
-    Func<float, float, bool> InZBoundsOld = (min, max) => PrevPosZ >= min && PrevPosZ <= max;
-    Func<float, float, bool> InXBoundsCurrent = (min, max) => PosX >= min && PosX <= max;
-    Func<float, float, bool> InYBoundsCurrent = (min, max) => PosY >= min && PosY <= max;
-    Func<float, float, bool> InZBoundsCurrent = (min, max) => PosZ >= min && PosZ <= max;
-    Func<float, float, bool> InXBoundsOldOnly = (min, max) => PrevPosX >= min && PrevPosX <= max && !(PosX >= min && PosX <= max);
-    Func<float, float, bool> InYBoundsOldOnly = (min, max) => PrevPosY >= min && PrevPosY <= max && !(PosY >= min && PosY <= max);
-    Func<float, float, bool> InZBoundsOldOnly = (min, max) => PrevPosZ >= min && PrevPosZ <= max && !(PosZ >= min && PosZ <= max);
-    Func<float, float, bool> InXBoundsCurrentOnly = (min, max) => !(PrevPosX >= min && PrevPosX <= max) && PosX >= min && PosX <= max;
-    Func<float, float, bool> InYBoundsCurrentOnly = (min, max) => !(PrevPosY >= min && PrevPosY <= max) && PosY >= min && PosY <= max;
-    Func<float, float, bool> InZBoundsCurrentOnly = (min, max) => !(PrevPosZ >= min && PrevPosZ <= max) && PosZ >= min && PosZ <= max;
-
-    Func<float, float, float, float, float, float, float, float, float, bool> InXyzBounds = (xMin, xMax, yMin, yMax, zMin, zMax, x, y, z)
-    =>
-        x >= xMin && x <= xMax &&
-        y >= yMin && y <= yMax &&
-        z >= zMin && z <= zMax;
+    // every position check is a box; these check the current and the previous position, and entering and leaving the box
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsOld = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
@@ -209,180 +191,33 @@ startup
         PosY >= yMin && PosY <= yMax &&
         PosZ >= zMin && PosZ <= zMax;
 
-    Func<float, float, float, bool> InRange = (targ, range, coord) => coord >= targ - range && coord <= targ + range;
-    Func<float, float, bool> InXRangeOld = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range;
-    Func<float, float, bool> InYRangeOld = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range;
-    Func<float, float, bool> InZRangeOld = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range;
-    Func<float, float, bool> InXRangeCurrent = (targ, range) => PosX >= targ - range && PosX <= targ + range;
-    Func<float, float, bool> InYRangeCurrent = (targ, range) => PosY >= targ - range && PosY <= targ + range;
-    Func<float, float, bool> InZRangeCurrent = (targ, range) => PosZ >= targ - range && PosZ <= targ + range;
-    Func<float, float, bool> InXRangeOldOnly = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range && !(PosX >= targ - range && PosX <= targ + range);
-    Func<float, float, bool> InYRangeOldOnly = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range && !(PosY >= targ - range && PosY <= targ + range);
-    Func<float, float, bool> InZRangeOldOnly = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range && !(PosZ >= targ - range && PosZ <= targ + range);
-    Func<float, float, bool> InXRangeCurrentOnly = (targ, range) => !(PrevPosX >= targ - range && PrevPosX <= targ + range) && PosX >= targ - range && PosX <= targ + range;
-    Func<float, float, bool> InYRangeCurrentOnly = (targ, range) => !(PrevPosY >= targ - range && PrevPosY <= targ + range) && PosY >= targ - range && PosY <= targ + range;
-    Func<float, float, bool> InZRangeCurrentOnly = (targ, range) => !(PrevPosZ >= targ - range && PrevPosZ <= targ + range) && PosZ >= targ - range && PosZ <= targ + range;
-
-    Func<float, float, float, bool> InXyRangeOld = (xTarg, yTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range;
-
-    Func<float, float, float, bool> InXyRangeCurrent = (xTarg, yTarg, range)
-    =>
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range;
-
-    Func<float, float, float, bool> InXyRangeOldOnly = (xTarg, yTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-        !(PosX >= xTarg - range && PosX <= xTarg + range &&
-          PosY >= yTarg - range && PosY <= yTarg + range);
-
-    Func<float, float, float, bool> InXyRangeCurrentOnly = (xTarg, yTarg, range)
-    =>
-        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range) &&
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range;
-
-    Func<float, float, float, float, float, float, float, bool> InXyzRange = (xTarg, yTarg, zTarg, range, x, y, z)
-    =>
-        x >= xTarg - range && x <= xTarg + range &&
-        y >= yTarg - range && y <= yTarg + range &&
-        z >= zTarg - range && z <= zTarg + range;
-
-    Func<float, float, float, float, bool> InXyzRangeOld = (xTarg, yTarg, zTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range;
-
-    Func<float, float, float, float, bool> InXyzRangeCurrent = (xTarg, yTarg, zTarg, range)
-    =>
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range &&
-        PosZ >= zTarg - range && PosZ <= zTarg + range;
-
-    Func<float, float, float, float, bool> InXyzRangeOldOnly = (xTarg, yTarg, zTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range &&
-        !(PosX >= xTarg - range && PosX <= xTarg + range &&
-          PosY >= yTarg - range && PosY <= yTarg + range &&
-          PosZ >= zTarg - range && PosZ <= zTarg + range);
-
-    Func<float, float, float, float, bool> InXyzRangeCurrentOnly = (xTarg, yTarg, zTarg, range)
-    =>
-        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-          PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range) &&
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range &&
-        PosZ >= zTarg - range && PosZ <= zTarg + range;
-
-    Func<float, float, float, float, float, float, float, float, bool> InXyZRange = (xTarg, yTarg, zTarg, xyRange, zRange, x, y, z)
-    =>
-        x >= xTarg - xyRange && x <= xTarg + xyRange &&
-        y >= yTarg - xyRange && y <= yTarg + xyRange &&
-        z >= zTarg - zRange && z <= zTarg + zRange;
-
-    Func<float, float, float, float, float, bool> InXyZRangeOld = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
-        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
-        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange;
-
-    Func<float, float, float, float, float, bool> InXyZRangeCurrent = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
-        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
-        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
-
-    Func<float, float, float, float, float, bool> InXyZRangeOldOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
-        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
-        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange &&
-        !(PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
-          PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
-          PosZ >= zTarg - zRange && PosZ <= zTarg + zRange);
-
-    Func<float, float, float, float, float, bool> InXyZRangeCurrentOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        !(PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
-          PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
-          PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange) &&
-        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
-        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
-        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
-
-    Func<float, float, float, float, float, float, bool> InXyzExact = (xTarg, yTarg, zTarg, x, y, z)
-    =>
-        xTarg == x &&
-        yTarg == y &&
-        zTarg == z;
-
-    Func<float, float, float, bool> InXyzExactOld = (xTarg, yTarg, zTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY &&
-        zTarg == PrevPosZ;
-
-    Func<float, float, float, bool> InXyzExactCurrent = (xTarg, yTarg, zTarg)
-    =>
-        xTarg == PosX &&
-        yTarg == PosY &&
-        zTarg == PosZ;
-
-    Func<float, float, float, bool> InXyzExactOldOnly = (xTarg, yTarg, zTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY &&
-        zTarg == PrevPosZ &&
-        !(xTarg == PosX &&
-          yTarg == PosY &&
-          zTarg == PosZ);
-
-    Func<float, float, float, bool> InXyzExactCurrentOnly = (xTarg, yTarg, zTarg)
-    =>
-        !(xTarg == PrevPosX &&
-          yTarg == PrevPosY &&
-          zTarg == PrevPosZ) &&
-        xTarg == PosX &&
-        yTarg == PosY &&
-        zTarg == PosZ;
-
-    Func<float, float, float, float, bool> InXyExact = (xTarg, yTarg, x, y)
-    =>
-        xTarg == x &&
-        yTarg == y;
-
-    Func<float, float, bool> InXyExactOld = (xTarg, yTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY;
-
-    Func<float, float, bool> InXyExactCurrent = (xTarg, yTarg)
-    =>
-        xTarg == PosX &&
-        yTarg == PosY;
-
-    Func<float, float, bool> InXyExactOldOnly = (xTarg, yTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY &&
-        !(xTarg == PosX &&
-          yTarg == PosY);
-
-    Func<float, float, bool> InXyExactCurrentOnly = (xTarg, yTarg)
-    =>
-        !(xTarg == PrevPosX &&
-          yTarg == PrevPosY) &&
-        xTarg == PosX &&
-        yTarg == PosY;
+    // the six bounds (xMin, xMax, yMin, yMax, zMin, zMax) of the box described by the position attributes of the XML files.
+    // Each axis takes a lower and upper bound (XMin, XMax), or a coordinate (X) that is exact unless Range (or XyRange / ZRange) surrounds it.
+    // An axis with none of these is not checked: its bounds are infinite.
+    Func<Dictionary<string, float>, float[]> GetPositionBox = attributes =>
+    {
+        var box = new List<float>();
+        foreach (string axis in new string[] {"X", "Y", "Z"})
+        {
+            float range;
+            float min = float.NegativeInfinity;
+            float max = float.PositiveInfinity;
+            if (!attributes.TryGetValue("Range", out range))
+                attributes.TryGetValue(axis == "Z" ? "ZRange" : "XyRange", out range);
+            if (attributes.ContainsKey(axis))
+            {
+                min = attributes[axis] - range;
+                max = attributes[axis] + range;
+            }
+            if (attributes.ContainsKey(axis + "Min"))
+                min = attributes[axis + "Min"];
+            if (attributes.ContainsKey(axis + "Max"))
+                max = attributes[axis + "Max"];
+            box.Add(min);
+            box.Add(max);
+        }
+        return box.ToArray();
+    };
 #endregion
 
 #region runtime hash code computations
@@ -506,10 +341,7 @@ startup
         eventMaps[gameType].Add(slug, myEvent);
     };
 
-    Action<int, string, List<string>, int[], Func<bool>> AddEvent = (eventType, slug, settingSlugs, hashCodes, condition)
-        => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, emptyPostAction, WW);
-
-    Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEvent_ = 
+    Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEvent =
         (eventType, slug, settingSlugs, hashCodes, condition, postAction)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, postAction, WW);
 
@@ -605,6 +437,139 @@ startup
     };
 #endregion
 
+#region config file functions and helper variables
+
+    // ================================================== config file functions and helper variables ==================================================
+
+    // adds the <Setting> elements nested in an XML element through AddSetting, with parentSlug as the parent of the outermost ones
+    Action<System.Xml.Linq.XElement, string> LoadSettings = null;
+    LoadSettings = (parent, parentSlug) =>
+    {
+        foreach (System.Xml.Linq.XElement element in parent.Elements("Setting"))
+        {
+            string slug             = (string)element.Attribute("Id");
+            List<string> eventSlugs = ((string)element.Attribute("Events") ?? "").Split(new char[] {','}, StringSplitOptions.RemoveEmptyEntries).ToList();
+            AddSetting((string)element.Attribute("State") == "true", slug, eventSlugs, (string)element.Attribute("Label"), (string)element.Attribute("ToolTip"), parentSlug);
+            LoadSettings(element, slug);
+        }
+    };
+
+    // the memory variables are fields of the object that holds the variables shared between lambdas; any lambda using one of them leads to it
+    object gameMemory = new Func<float>(() => PosX).Target; // GC
+
+    // Key: Position attribute; Value: the check of the position box
+    var positionChecks = new Dictionary<string, Delegate> // GC
+    {
+        {"Current",     InXyzBoundsCurrent},
+        {"Old",         InXyzBoundsOld},
+        {"CurrentOnly", InXyzBoundsCurrentOnly},
+        {"OldOnly",     InXyzBoundsOldOnly}
+    };
+    var positionNames = new string[] {"X", "Y", "Z", "Range", "XyRange", "ZRange", "XMin", "XMax", "YMin", "YMax", "ZMin", "ZMax"}; // GC
+
+    // Key: filter suffix; Value: comparison
+    var filterOperators = new Dictionary<string, System.Linq.Expressions.ExpressionType> // GC
+    {
+        {"",        System.Linq.Expressions.ExpressionType.Equal},
+        {"Not",     System.Linq.Expressions.ExpressionType.NotEqual},
+        {"Below",   System.Linq.Expressions.ExpressionType.LessThan},
+        {"AtMost",  System.Linq.Expressions.ExpressionType.LessThanOrEqual},
+        {"Above",   System.Linq.Expressions.ExpressionType.GreaterThan},
+        {"AtLeast", System.Linq.Expressions.ExpressionType.GreaterThanOrEqual}
+    };
+
+    // one filter, such as PosX_Below="1", tested on the current variables (prefix "") or those of the previous update (prefix "Prev")
+    Func<Tuple<string, object[]>, string, System.Linq.Expressions.Expression> BuildFilter = (filter, prefix) =>
+    {
+        string[] parts = filter.Item1.Split('_');
+        string suffix  = parts.Length > 1 ? parts[1] : "";
+        System.Reflection.FieldInfo field = gameMemory.GetType().GetField(prefix + parts[0]);
+        if (field == null || !filterOperators.ContainsKey(suffix))
+            throw new Exception("Internal exception (ASL): unknown event filter " + prefix + filter.Item1 + ".");
+        System.Linq.Expressions.Expression variable = System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression.Constant(gameMemory), field);
+
+        // a list means any of its values, except for Not, where it means none of them
+        return filter.Item2
+            .Select(value => (System.Linq.Expressions.Expression)System.Linq.Expressions.Expression.MakeBinary(filterOperators[suffix], variable,
+                System.Linq.Expressions.Expression.Constant(Convert.ChangeType(value, field.FieldType, System.Globalization.CultureInfo.InvariantCulture), field.FieldType)))
+            .Aggregate((left, right) => suffix == "Not" ? System.Linq.Expressions.Expression.AndAlso(left, right) : System.Linq.Expressions.Expression.OrElse(left, right));
+    };
+
+    // loads the settings and events of Components/<fileName>, whose header comment describes the attributes;
+    // the filters of each event are compiled into one function here, so the update loop only runs compiled code
+    Action<string, string, Action<int, string, List<string>, int[], Func<bool>, Action<bool>>> LoadConfigFile = (fileName, parentSlug, addEvent) =>
+    {
+        if (!File.Exists("Components/" + fileName))
+            throw new FileNotFoundException(fileName + " not found in Components/.");
+        System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Load("Components/" + fileName).Root;
+        // multipop puts the settings of each game under the category declared in <MultiPoP>
+        if (parentSlug != null)
+            LoadSettings(root.Element("MultiPoP"), null);
+        LoadSettings(root.Element("Settings"), parentSlug);
+
+        foreach (System.Xml.Linq.XElement element in root.Element("Events").Elements("Event"))
+        {
+            string slug = (string)element.Attribute("Id");
+            int eventType;
+            switch ((string)element.Attribute("Type"))
+            {
+            case "Start": eventType = StartEvent; break;
+            case "Reset": eventType = ResetEvent; break;
+            case "Split": eventType = SplitEvent; break;
+            case "Misc":  eventType = MiscEvent;  break;
+            default: throw new Exception("Internal exception (ASL): event " + slug + " has an unknown type.");
+            }
+
+            var filters  = new List<Tuple<string, object[]>>();
+            var position = new Dictionary<string, float>();
+            foreach (System.Xml.Linq.XAttribute attribute in element.Attributes())
+            {
+                string name = attribute.Name.LocalName;
+                if (positionNames.Contains(name))
+                    position.Add(name, float.Parse(attribute.Value, System.Globalization.CultureInfo.InvariantCulture));
+                else if (name != "Type" && name != "Id" && name != "Position" && name != "OnEnter" && name != "Repeatable")
+                    filters.Add(Tuple.Create(name, (object[])attribute.Value.Split(',')));
+            }
+
+            float[] box = null;
+            int[] hashCodes = null;
+            if (position.Count > 0)
+            {
+                box = GetPositionBox(position);
+                if (box.All(float.IsInfinity))
+                    throw new Exception("Internal exception (ASL): event " + slug + " has a range but no coordinate.");
+                // only a box that is bounded on every axis can be put in hash buckets
+                if (!box.Any(float.IsInfinity))
+                    hashCodes = HashXyzBounds(box[0], box[1], box[2], box[3], box[4], box[5]);
+            }
+            if (hashCodes == null && filters.Any(filter => filter.Item1 == "MapId"))
+            {
+                hashCodes = filters.First(filter => filter.Item1 == "MapId").Item2
+                    .Select(value => Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            }
+
+            if (box == null && filters.Count == 0)
+                throw new Exception("Internal exception (ASL): event " + slug + " has no filters.");
+            // the position box (if there is one) and all the filters pass
+            Func<Delegate, string, System.Linq.Expressions.Expression> AllPass = (positionCheck, prefix) =>
+            {
+                List<System.Linq.Expressions.Expression> tests = filters.Select(filter => BuildFilter(filter, prefix)).ToList();
+                if (box != null)
+                    tests.Insert(0, System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(positionCheck), box.Select(bound => (System.Linq.Expressions.Expression)System.Linq.Expressions.Expression.Constant(bound))));
+                return tests.Aggregate((left, right) => System.Linq.Expressions.Expression.AndAlso(left, right));
+            };
+            System.Linq.Expressions.Expression condition = AllPass(positionChecks[(string)element.Attribute("Position") ?? "Current"], "");
+            if ((string)element.Attribute("OnEnter") == "true")
+                condition = System.Linq.Expressions.Expression.AndAlso(condition, System.Linq.Expressions.Expression.Not(AllPass(InXyzBoundsOld, "Prev")));
+
+            Action<bool> postAction = emptyPostAction;
+            if ((string)element.Attribute("Repeatable") == "true")
+                postAction = _ => CompletedEvents.Remove(slug);
+            addEvent(eventType, slug, new List<string>(), hashCodes, System.Linq.Expressions.Expression.Lambda<Func<bool>>(condition).Compile(), postAction);
+        }
+    };
+#endregion
+
 #region game-specific functions and helper variables
 
     // ================================================== game-specific functions and helper variables ==================================================
@@ -653,311 +618,7 @@ startup
     string MaxSecretWeapons = CountBits(SecretWeaponMask).ToString();
     string MaxCollectibles  = (CountBits(ChestMask) + CountBits(WeaponMask)).ToString();
 
-    Func<int[], bool> IsMapOneOfCurrent = maps => Array.Exists(maps, map => map == MapId);
-
-    Func<int[], bool> IsCutsceneHit = maps => PrevCutscene == 0 && Cutscene == 1 && Array.Exists(maps, map => map == MapId);
-    Func<int[], bool> IsBossDie = maps => PrevCutscene == 0 && Cutscene == 1 && BossHealth == 0 && Array.Exists(maps, map => map == MapId);
-    Func<int, bool> IsStoryGateAdv = storyId => PrevStoryValue != storyId && StoryValue == storyId;
-    Func<int, int, bool> IsMapChange = (oldMapId, currentMapId) => PrevMapId == oldMapId && MapId == currentMapId;
-
     ulong IgtValue = 0;
-#endregion
-#endregion
-
-#region CONFIGURATION
-
-    // ===================================================================================================================
-    // ================================================== CONFIGURATION ==================================================
-    // ===================================================================================================================
-
-#region settings
-
-    // ================================================== settings ==================================================
-
-    //Default:bool    Slug:string              EventSlugs:List<string>                  Description:string                              ToolTip:string?                                                                                      ParentSlug:string?
-    AddSetting(false, "AnyGlitched",           new List<string> {},                     "Any% (Standard) and Any% (Zipless) splits",    null,                                                                                                null);
-    AddSetting(false, "TEStandard",            new List<string> {},                     "True Ending (Standard) splits",                null,                                                                                                null);
-    AddSetting(false, "TEZipless",             new List<string> {},                     "True Ending (Zipless) splits",                 null,                                                                                                null);
-    AddSetting(false, "AnyNMG",                new List<string> {},                     "Any% (No Major Glitches) splits",              null,                                                                                                null);
-    AddSetting(false, "TENMG",                 new List<string> {},                     "True Ending (No Major Glitches) splits",       null,                                                                                                null);
-
-    AddSetting(true,  "Any0",                  new List<string> {"boat"},               "Boat",                                         "Split when the boat ending cutscene starts playing",                                                "AnyGlitched");
-    AddSetting(true,  "Any1",                  new List<string> {"ravenMan"},           "Raven man",                                    "Split on the cutscene where you're introduced to a raven master",                                   "AnyGlitched");
-    AddSetting(true,  "Any2",                  new List<string> {"firstPortal"},        "Time portal",                                  "Split when you go through the first time portal",                                                   "AnyGlitched");
-    AddSetting(true,  "Any3",                  new List<string> {"foundryFountain"},    "Foundy fountain",                              "Split when you drink from the foundry fountain while having 58/59 storygate",                       "AnyGlitched");
-    AddSetting(true,  "Any4",                  new List<string> {"scorpionSword"},      "Scorpion sword",                               "Split when you get the scorpion sword",                                                             "AnyGlitched");
-    AddSetting(false, "Any5",                  new List<string> {"banana"},             "Light sword",                                  "Split when you pick up the light sword in mystic caves",                                            "AnyGlitched");
-    AddSetting(true,  "Any6",                  new List<string> {"rng63"},              "Mechanical tower (63)",                        "Split when you acquire storygate 63",                                                               "AnyGlitched");
-    AddSetting(true,  "Any7",                  new List<string> {"lastPortal"},         "Second portal",                                "Split when you go through the time portal in the throne room",                                      "AnyGlitched");
-    AddSetting(true,  "Any8",                  new List<string> {"kaileena"},           "Kaileena",                                     "Split when you kill Kaileena in sacred caves",                                                      "AnyGlitched");
-
-    AddSetting(true,  "TeStandard0",           new List<string> {"boat"},               "Boat",                                         "Split when the boat ending cutscene starts playing",                                                "TEStandard");
-    AddSetting(true,  "TeStandard1",           new List<string> {"ravenMan"},           "Raven man",                                    "Split on the cutscene where you're introduced to a raven master",                                   "TEStandard");
-    AddSetting(true,  "TeStandard2",           new List<string> {"firstPortal"},        "Time portal",                                  "Split when you go through the first time portal",                                                   "TEStandard");
-    AddSetting(true,  "TeStandard3",           new List<string> {"LUFortress"},         "(1) fortress entrance LU",                     "Split when you acquire the life upgrade in fortress entrance",                                      "TEStandard");
-    AddSetting(true,  "TeStandard4",           new List<string> {"LUPrison"},           "(2) Prison LU",                                "Split when you acquire the life upgrade in prison",                                                 "TEStandard");
-    AddSetting(true,  "TeStandard5",           new List<string> {"LULibrary"},          "(3) Library LU",                               "Split when you acquire the life upgrade in library",                                                "TEStandard");
-    AddSetting(true,  "TeStandard6",           new List<string> {"LUMechTower"},        "(4) Mechanical tower LU",                      "Split when you acquire the life upgrade in mechanical tower",                                       "TEStandard");
-    AddSetting(true,  "TeStandard7",           new List<string> {"LUGarden"},           "(5) Garden LU",                                "Split when you acquire the life upgrade in garden",                                                 "TEStandard");
-    AddSetting(true,  "TeStandard8",           new List<string> {"LUWaterworks"},       "(6) Waterworks LU",                            "Split when you acquire the life upgrade in waterworks",                                             "TEStandard");
-    AddSetting(true,  "TeStandard9",           new List<string> {"LUShahdee"},          "(7) Sacrificial altar LU",                     "Split when you acquire the life upgrade in sacrificial altar",                                      "TEStandard");
-    AddSetting(true,  "TeStandard10",          new List<string> {"LU019"},              "(8) Southern passage LU",                      "Split when you acquire the life upgrade in southern passage",                                       "TEStandard");
-    AddSetting(true,  "TeStandard11",          new List<string> {"LUCentralHall"},      "(9) Central hall LU",                          "Split when you acquire the life upgrade in central hall",                                           "TEStandard");
-    AddSetting(true,  "TeStandard12",          new List<string> {"WaterSword"},         "Water sword",                                  "Split when you get the water sword",                                                                "TEStandard");
-    AddSetting(true,  "TeStandard13",          new List<string> {"Dahaka"},             "Dahaka",                                       "Split when you defeat Dahaka",                                                                      "TEStandard");
-
-    AddSetting(true,  "TeZipless1",            new List<string> {"ravenMan"},           "Raven man",                                    "Split on the cutscene where you're introduced to a raven master",                                   "TEZipless");
-    AddSetting(false, "TeZipless2",            new List<string> {"firstPortal"},        "Time portal",                                  "Split when you go through the first time portal",                                                   "TEZipless");
-    AddSetting(true,  "TeZipless3",            new List<string> {"LUCentralHall"},      "(1) Central hall LU",                          "Split when you acquire the life upgrade in central hall",                                           "TEZipless");
-    AddSetting(true,  "TeZipless4",            new List<string> {"LUWaterworks"},       "(2) Waterworks LU",                            "Split when you acquire the life upgrade in waterworks",                                             "TEZipless");
-    AddSetting(true,  "TeZipless5",            new List<string> {"LUGarden"},           "(3) Garden LU",                                "Split when you acquire the life upgrade in garden",                                                 "TEZipless");
-    AddSetting(true,  "TeZipless0",            new List<string> {"boat"},               "Boat",                                         "Split when the boat ending cutscene starts playing",                                                "TEZipless");
-    AddSetting(true,  "TeZipless6",            new List<string> {"LUFortress"},         "(4) Fortress entrance LU",                     "Split when you acquire the life upgrade in fortress entrance",                                      "TEZipless");
-    AddSetting(true,  "TeZipless7",            new List<string> {"rng59"},              "Foundry (59)",                                 "Split when you acquire storygate 59",                                                               "TEZipless");
-    AddSetting(true,  "TeZipless8",            new List<string> {"LUPrison"},           "(5) Prison LU",                                "Split when you acquire the life upgrade in prison",                                                 "TEZipless");
-    AddSetting(true,  "TeZipless9",            new List<string> {"LULibrary"},          "(6) Library LU",                               "Split when you acquire the life upgrade in library",                                                "TEZipless");
-    AddSetting(false, "TeZipless10",           new List<string> {"banana"},             "Light sword",                                  "Split when you pick up the light sword in mystic caves",                                            "TEZipless");
-    AddSetting(true,  "TeZipless11",           new List<string> {"rng63"},              "Mechanical tower (63)",                        "Split when you acquire storygate 63",                                                               "TEZipless");
-    AddSetting(true,  "TeZipless12",           new List<string> {"LUMechTower"},        "(7) Mechanical tower LU",                      "Split when you acquire the life upgrade in mechanical tower",                                       "TEZipless");
-    AddSetting(true,  "TeZipless13",           new List<string> {"LU019"},              "(8) Southern passage LU",                      "Split when you acquire the life upgrade in southern passage",                                       "TEZipless");
-    AddSetting(true,  "TeZipless14",           new List<string> {"LUShahdee"},          "(9) Sacrificial altar LU",                     "Split when you acquire the life upgrade in sacrificial altar",                                      "TEZipless");
-    AddSetting(true,  "TeZipless15",           new List<string> {"WaterSword"},         "Water sword",                                  "Split when you get the water sword",                                                                "TEZipless");
-    AddSetting(true,  "TeZipless16",           new List<string> {"Dahaka"},             "Dahaka",                                       "Split when you defeat Dahaka",                                                                      "TEZipless");
-
-    AddSetting(true,  "AnyNmg0",               new List<string> {"boat"},               "Boat",                                         "Split when the boat ending cutscene starts playing",                                                "AnyNMG");
-    AddSetting(true,  "AnyNmg1",               new List<string> {"spiderSword"},        "Spider sword",                                 "Split on the cutscene where you get the spider sword",                                              "AnyNMG");
-    AddSetting(false, "AnyNmg2",               new List<string> {"ravenMan"},           "Raven man",                                    "Split on the cutscene where you're introduced to a raven master",                                   "AnyNMG");
-    AddSetting(false, "AnyNmg3",               new List<string> {"firstPortal"},        "Time portal",                                  "Split when you go through the first time portal",                                                   "AnyNMG");
-    AddSetting(true,  "AnyNmg4",               new List<string> {"chasingShahdee"},     "Soutern passage (chasing Shahdee)",            "Split when you come to southern passage past",                                                      "AnyNMG");
-    AddSetting(true,  "AnyNmgShadeeFight",     new List<string> {"shahdeeFight"},       "A Damsel In Distress (Fight with Shadee)",     "Split before the fight with Shahdee",                                                               "AnyNMG");
-    AddSetting(true,  "AnyNmg5",               new List<string> {"shahdee"},            "Shahdee (a damsel in distress)",               "Split when you kill Shahdee",                                                                       "AnyNMG");
-    AddSetting(false, "AnyNmg_spPortalEnter",  new List<string> {"spPortalEnter"},      "Enter Southern Passage Portal",                "Split when you enter the portal in Southern Passage",                                               "AnyNMG");
-    AddSetting(false, "AnyNmg_spPortal",       new List<string> {"spPortal"},           "Southern Passage (Portal)",                    "Split when you entered the Southern Passage portal",                                                "AnyNMG");
-    AddSetting(false, "AnyNmg_spPortalExit",   new List<string> {"spPortalExit"},       "Exit Southern Passage Portal",                 "Split when you exit the portal in Southern Passage",                                                "AnyNMG");
-    AddSetting(true,  "AnyNmg6",               new List<string> {"princeStare"},        "The Dahaka",                                   "Split on the cutscene before the first Dahaka chase (southern passage present)",                    "AnyNMG");
-    AddSetting(true,  "AnyNmgHElpHand",        new List<string> {"EscapeDahaka01"},     "A Helping Hand (Portal)",                      "Split after the first escape from the Dahaka (When entered the portal)",                            "AnyNMG");
-    AddSetting(true,  "AnyNmg7",               new List<string> {"serpentSword"},       "Serpent sword",                                "Split on the cutscene where you get the serpent sword (hourglass chamber)",                         "AnyNMG");
-    AddSetting(true,  "AnyNmg8",               new List<string> {"gardenHall"},         "Garden hall",                                  "Split when you come to garden hall",                                                                "AnyNMG");
-    AddSetting(true,  "AnyNmg9",               new List<string> {"waterworks"},         "Waterworks",                                   "Split when you come to garden waterworks",                                                          "AnyNMG");
-    AddSetting(true,  "AnyNmg10",              new List<string> {"lionSword"},          "Lion sword",                                   "Split on the cutscene where you get the lion sword (central hall)",                                 "AnyNMG");
-    AddSetting(false, "AnyNmg_Second_Tower",   new List<string> {"theSecondTower"},     "The Second Tower",                             "Split before the mechanical tower(before fight)",                                                   "AnyNMG");
-    AddSetting(true,  "AnyNmg11",              new List<string> {"mechTower"},          "Mechanical tower",                             "Split when you clilmb up into the mechanical tower",                                                "AnyNMG");
-    AddSetting(false, "AnyNmg12",              new List<string> {"mechElevator"},       "Mechanical tower v2 (elevator cutscene)",      "Split on the cutscene where you jump down on the elevator at the start of mech tower",              "AnyNMG");
-    AddSetting(false, "AnyNmg_mpPortalEnter",  new List<string> {"mpPortalEnter"},      "Enter Mechanical Pit Portal",                  "Split when you enter the portal in Mechanical Pit",                                                 "AnyNMG");
-    AddSetting(true,  "AnyNmg13",              new List<string> {"mechPortal"},         "Mechanical Pit Portal",                        "Split when you go through the time portal in mechanical pit",                                       "AnyNMG");
-    AddSetting(false, "AnyNmg_mpPortalExit",   new List<string> {"mpPortalExit"},       "Exit Mechanical Pit Portal",                   "Split when you exit the portal in Mechanical Pit",                                                  "AnyNMG");
-    AddSetting(true,  "AnyNmg14",              new List<string> {"activationRuin"},     "Activation room in ruin",                      "Split when you come to the mech tower activation room in the present",                              "AnyNMG");
-    AddSetting(false, "AnyNmg_arPortalEnter",  new List<string> {"arPortalEnter"},      "Enter Activation room Portal",                 "Split when you enter the portal in Activation room",                                                "AnyNMG");
-    AddSetting(true,  "AnyNmg_arPortal",       new List<string> {"arPortal"},           "Activation room (Portal)",                     "Split when you entered the Activation Room portal",                                                 "AnyNMG");
-    AddSetting(false, "AnyNmg_arPortalExit",   new List<string> {"arPortalExit"},       "Exit Activation room Portal",                  "Split when you exit the portal in Activation room",                                                 "AnyNMG");
-    AddSetting(true,  "AnyNmg15",              new List<string> {"activationRestore"},  "Activation room restored",                     "Split when you come to the mech tower activation room in the past",                                 "AnyNMG");
-    AddSetting(false, "AnyNmg16",              new List<string> {"sandWraithDeathV1"},  "The death of a sand wraith (central hall)",    "Split in central hall next to the fountain after you've activated both towers",                     "AnyNMG");
-    AddSetting(true,  "AnyNmg17",              new List<string> {"sandWraithDeathV2"},  "The death of a sand wraith v2 (central hall)", "Alternate split located deeper into the corridor so you can't hit it early when jumping down",      "AnyNMG");
-    AddSetting(true,  "AnyNmg18",              new List<string> {"kaileenaFirst"},      "Death of the empress",                         "Split when you kill Kaileena in the throne room (34->38)",                                          "AnyNMG");
-    AddSetting(true,  "AnyNmgTomb",            new List<string> {"Tomb"},               "Enter the tomb after cutscene",                "Split when you enter the tomb",                                                                     "AnyNMG");
-    AddSetting(true,  "AnyNmg19",              new List<string> {"exitTomb"},           "Exit the tomb",                                "Split when you leave the tomb",                                                                     "AnyNMG");
-    AddSetting(false, "AnyNmg_prPortalEnter",  new List<string> {"prPortalEnter"},      "Enter Prison Portal",                          "Split when you enter the portal in Prison",                                                         "AnyNMG");
-    AddSetting(false, "AnyNmg_prPortal",       new List<string> {"prPortal"},           "Prison Portal (Portal)",                       "Split when you entered the Prison portal",                                                          "AnyNMG");
-    AddSetting(false, "AnyNmg_prPortalExit",   new List<string> {"prPortalExit"},       "Exit Prison Portal",                           "Split when you exit the portal in Prison",                                                          "AnyNMG");
-    AddSetting(true,  "AnyNmg20",              new List<string> {"scorpionSword"},      "Scorpion sword",                               "Split when you get the scorpion sword",                                                             "AnyNMG");
-    AddSetting(true,  "AnyNmg21",              new List<string> {"libraryV1"},          "Library",                                      "Split on the library opening cutscene",                                                             "AnyNMG");
-    AddSetting(false, "AnyNmg22",              new List<string> {"libraryV2"},          "Library v2",                                   "Split when you move into the library (after the opening cutscene)",                                 "AnyNMG");
-    AddSetting(false, "AnyNmg_LibraryV3",      new List<string> {"libraryV3"},          "Library v3",                                   "Split when you move into the library (An alternative to the cutscene)",                             "AnyNMG");
-    AddSetting(true,  "AnyNmg23",              new List<string> {"hourglassRevisit"},   "Hourglass revisited",                          "Split when you come back to the hourglass chamber after you've killed Kaileena",                    "AnyNMG");
-    AddSetting(false, "AnyNmg_trPortalEnter",  new List<string> {"trPortalEnter"},      "Enter Throne Room Portal",                     "Split when you enter the cutscene after breaking Throne Room wall",                                 "AnyNMG");
-    AddSetting(false, "AnyNmg_trPortal",       new List<string> {"trPortal"},           "Throne Room (Portal)",                         "Split when you entered the Throne Room portal",                                                     "AnyNMG");
-    AddSetting(false, "AnyNmg_trPortalExit",   new List<string> {"trPortalExit"},       "Exit Throne Room Portal",                      "Split when you exit the portal in Throne Room",                                                     "AnyNMG");
-    AddSetting(true,  "AnyNmg24",              new List<string> {"maskOn"},             "The mask of the wraith",                       "Split when you get to the mask",                                                                    "AnyNMG");
-    AddSetting(false, "AnyNmg_scPortalEnter",  new List<string> {"scPortalEnter"},      "Enter Sacred Caves Portal",                    "Split when you enter the portal in Sacred Caves",                                                   "AnyNMG");
-    AddSetting(false, "AnyNmg_scPortal",       new List<string> {"scPortal"},           "Sacred Caves (Portal)",                        "Split when you entered the Secret Caves portal",                                                    "AnyNMG");
-    AddSetting(false, "AnyNmg_scPortalExit",   new List<string> {"scPortalExit"},       "Exit Sacred Caves Portal",                     "Split when you exit the portal in Sacred Caves",                                                    "AnyNMG");
-    AddSetting(true,  "AnyNmg25",              new List<string> {"griffinV1"},          "Sand griffin",                                 "Split when you kill the griffin",                                                                   "AnyNMG");
-    AddSetting(false, "AnyNmg26",              new List<string> {"griffinV2"},          "Sand griffin v2",                              "Split when you jump to the platform after you've killed the griffin",                               "AnyNMG");
-    AddSetting(false, "AnyNmg_ugPortalEnter",  new List<string> {"ugPortalEnter"},      "Enter Upper Garden Portal",                    "Split when you enter the portal in Upper Garden",                                                   "AnyNMG");
-    AddSetting(false, "AnyNmg_ugPortal",       new List<string> {"ugPortal"},           "Upper Garden (Portal)",                        "Split when you entered the Garden Upper Portal",                                                    "AnyNMG");
-    AddSetting(false, "AnyNmg_ugPortalExit",   new List<string> {"ugPortalExit"},       "Exit Upper Garden Portal",                     "Split when you exit the portal in Upper Garden",                                                    "AnyNMG");
-    AddSetting(true,  "AnyNmg27",              new List<string> {"mirroredFates"},      "Mirrored fates",                               "Split on the sacrificial altar cutscene (sand wraith pov)",                                         "AnyNMG");
-    AddSetting(true,  "AnyNmg28",              new List<string> {"favorUnknown"},       "A favor unknown",                              "Split on the cutscene where the sand wraith saves the prince by throwing an axe (sand wraith pov)", "AnyNMG");
-    AddSetting(true,  "AnyNmg29",              new List<string> {"libraryRevisit"},     "Library revisited",                            "Split when you enter the library",                                                                  "AnyNMG");
-    AddSetting(true,  "AnyNmgCave",            new List<string> {"mysticcaves"},        "Mystic Caves",                                 "Split when you enter mystic caves",                                                                 "AnyNMG");
-    AddSetting(true,  "AnyNmg30",              new List<string> {"banana"},             "Light sword",                                  "Split when you pick up the light sword in mystic caves",                                            "AnyNMG");
-    AddSetting(true,  "AnyNmgMechTWCave",      new List<string> {"mechtowercave"},      "Mechanical tower (Mystic Caves)",              "Split upon entering the Mechanical Tower from the cave entrance",                                   "AnyNMG");
-    AddSetting(true,  "AnyNmg31",              new List<string> {"maskOff"},            "The death of a prince",                        "Split on the cutscene where you take the mask off",                                                 "AnyNMG");
-    AddSetting(true,  "AnyNmgKaileenaPresent", new List<string> {"kaileenaPresent"},    "Kaileena in present",                          "Split as you enter the portal after forcing Kaileena through",                                      "AnyNMG");
-    AddSetting(true,  "AnyNmg32",              new List<string> {"kaileena"},           "Kaileena",                                     "Split when you kill Kaileena in sacred caves",                                                      "AnyNMG");
-
-    AddSetting(true,  "TeNmg0",                new List<string> {"boat"},              "Boat",                                          "Split when the boat ending cutscene starts playing",                                                "TENMG");
-    AddSetting(true,  "TeNmg1",                new List<string> {"spiderSword"},       "Spider sword",                                  "Split on the cutscene where you get the spider sword",                                              "TENMG");
-    AddSetting(false, "TeNmg2",                new List<string> {"ravenMan"},          "Raven man",                                     "Split on the cutscene where you're introduced to a raven master",                                   "TENMG");
-    AddSetting(false, "TeNmg3",                new List<string> {"firstPortal"},       "Time portal",                                   "Split when you go through the first time portal",                                                   "TENMG");
-    AddSetting(true,  "TeNmg4",                new List<string> {"chasingShahdee"},    "Soutern passage (chasing Shahdee)",             "Split when you come to southern passage past",                                                      "TENMG");
-    AddSetting(true,  "TeNmgShadeeFight",      new List<string> {"shahdeeFight"},      "A Damsel In Distress (Fight with Shadee)",      "Split before the fight with Shahdee",                                                               "TENMG");
-    AddSetting(true,  "TeNmg5",                new List<string> {"LU019"},             "(1) Southern passage LU",                       "Split when you acquire the life upgrade in southern passage",                                       "TENMG");
-    AddSetting(true,  "TeNmg6",                new List<string> {"shahdee"},           "Shahdee (a damsel in distress)",                "Split when you kill Shahdee",                                                                       "TENMG");
-    AddSetting(true,  "TeNmg7",                new List<string> {"LUShahdee"},         "(2) Sacrificial alter LU",                      "Split when you acquire the life upgrade in sacrificial altar",                                      "TENMG");
-    AddSetting(false, "TeNmg_spPortalEnter",   new List<string> {"spPortalEnter"},     "Enter Southern Passage Portal",                 "Split when you enter the portal in Southern Passage",                                               "TENMG");
-    AddSetting(false, "TeNmg_spPortal",        new List<string> {"spPortal"},          "Southern Passage (Portal)",                     "Split when you entered the Southern Passage portal",                                                "TENMG");
-    AddSetting(false, "TeNmg_spPortalExit",    new List<string> {"spPortalExit"},      "Exit Southern Passage Portal",                  "Split when you exit the portal in Southern Passage",                                                "TENMG");
-    AddSetting(true,  "TeNmg8",                new List<string> {"princeStare"},       "The Dahaka",                                    "Split on the cutscene before the first Dahaka chase (southern passage present)",                    "TENMG");
-    AddSetting(true,  "TeNmgHElpHand",         new List<string> {"EscapeDahaka01"},    "A Helping Hand (Portal)",                       "Split after the first escape from the Dahaka (When entered the portal)",                            "TENMG");
-    AddSetting(true,  "TeNmg9",                new List<string> {"LUFortress"},        "(3) Fortress entrance LU",                      "Split when you acquire the life upgrade in fortress entrance",                                      "TENMG");
-    AddSetting(true,  "TeNmg10",               new List<string> {"serpentSword"},      "Serpent sword",                                 "Split on the cutscene where you get the serpent sword (hourglass chamber)",                         "TENMG");
-    AddSetting(true,  "TeNmg11",               new List<string> {"gardenHall"},        "Garden hall",                                   "Split when you come to garden hall",                                                                "TENMG");
-    AddSetting(false, "TeNmg12",               new List<string> {"waterworks"},        "Waterworks",                                    "Split when you come to garden waterworks",                                                          "TENMG");
-    AddSetting(true,  "TeNmg13",               new List<string> {"LUWaterworks"},      "(4) Waterworks LU",                             "Split when you acquire the life upgrade in waterworks",                                             "TENMG");
-    AddSetting(true,  "TeNmg15",               new List<string> {"LUGarden"},          "(5) Garden LU",                                 "Split when you acquire the life upgrade in garden",                                                 "TENMG");
-    AddSetting(true,  "TeNmg16",               new List<string> {"LUCentralHall"},     "(6) Central hall LU",                           "Split when you acquire the life upgrade in central hall",                                           "TENMG");
-    AddSetting(false, "TeNmg17",               new List<string> {"lionSword"},         "Lion sword",                                    "Split on the cutscene where you get the lion sword (central hall)",                                 "TENMG");
-    AddSetting(false, "TeNmg_Second_Tower",    new List<string> {"theSecondTower"},    "The Second Tower",                              "Split before the mechanical tower(before fight)",                                                   "TENMG");
-    AddSetting(true,  "TeNmg18",               new List<string> {"mechTower"},         "Mechanical tower",                              "Split when you clilmb up into the mechanical tower",                                                "TENMG");
-    AddSetting(false, "TeNmg19",               new List<string> {"mechElevator"},      "Mechanical tower v2 (elevator cutscene)",       "Split on the cutscene where you jump down on the elevator at the start of mech tower",              "TENMG");
-    AddSetting(false, "TeNmg_mpPortalEnter",   new List<string> {"mpPortalEnter"},     "Enter Mechanical Pit Portal",                   "Split when you enter the portal in Mechanical Pit",                                                 "TENMG");
-    AddSetting(true,  "TeNmg20",               new List<string> {"mechPortal"},        "Mechanical Pit Portal",                         "Split when you go through the time portal in mechanical pit",                                       "TENMG");
-    AddSetting(false, "TeNmg_mpPortalExit",    new List<string> {"mpPortalExit"},      "Exit Mechanical Pit Portal",                    "Split when you exit the portal in Mechanical Pit",                                                  "TENMG");
-    AddSetting(true,  "TeNmg21",               new List<string> {"activationRuin"},    "Activation room in ruin",                       "Split when you come to the mech tower activation room in the present",                              "TENMG");
-    AddSetting(false, "TeNmg_arPortalEnter",   new List<string> {"arPortalEnter"},     "Enter Activation room Portal",                  "Split when you enter the portal in Activation room",                                                "TENMG");
-    AddSetting(true,  "TeNmg_arPortal",        new List<string> {"arPortal"},          "Activation room (Portal)",                      "Split when you entered the Activation Room portal",                                                 "TENMG");
-    AddSetting(false, "TeNmg_arPortalExit",    new List<string> {"arPortalExit"},      "Exit Activation room Portal",                   "Split when you exit the portal in Activation room",                                                 "TENMG");
-    AddSetting(false, "TeNmg22",               new List<string> {"activationRestore"}, "Activation room restored",                      "Split when you come to the mech tower activation room in the past",                                 "TENMG");
-    AddSetting(true,  "TeNmg23",               new List<string> {"LUMechTower"},       "(7) Mechanical tower LU",                       "Split when you acquire the life upgrade in mechanical tower",                                       "TENMG");
-    AddSetting(false, "TeNmg24",               new List<string> {"sandWraithDeathV1"}, "The death of a sand wraith (central hall)",     "Split in central hall next to the fountain after you've activated both towers",                     "TENMG");
-    AddSetting(true,  "TeNmg25",               new List<string> {"sandWraithDeathV2"}, "The death of a sand wraith v2 (central hall)",  "Alternate split located deeper into the corridor so you can't hit it early when jumping down",      "TENMG");
-    AddSetting(true,  "TeNmg26",               new List<string> {"kaileenaFirst"},     "Death of the empress",                          "Split when you kill Kaileena in the throne room (34->38)",                                          "TENMG");
-    AddSetting(true,  "TeNmgTomb",             new List<string> {"Tomb"},              "Enter the tomb after cutscene",                 "Split when you enter the tomb",                                                                     "TENMG");
-    AddSetting(true,  "TeNmg27",               new List<string> {"exitTomb"},          "Exit the tomb",                                 "Split when you leave the tomb",                                                                     "TENMG");
-    AddSetting(false, "TeNmg_prPortalEnter",   new List<string> {"prPortalEnter"},     "Enter Prison Portal",                           "Split when you enter the portal in Prison",                                                         "TENMG");
-    AddSetting(false, "TeNmg_prPortal",        new List<string> {"prPortal"},          "Prison Portal (Portal)",                        "Split when you entered the Prison portal",                                                          "TENMG");
-    AddSetting(false, "TeNmg_prPortalExit",    new List<string> {"prPortalExit"},      "Exit Prison Portal",                            "Split when you exit the portal in Prison",                                                          "TENMG");
-    AddSetting(true,  "TeNmg28",               new List<string> {"scorpionSword"},     "Scorpion sword",                                "Split when you get the scorpion sword",                                                             "TENMG");
-    AddSetting(true,  "TeNmg29",               new List<string> {"LUPrison"},          "(8) Prison LU",                                 "Split when you acquire the life upgrade in prison",                                                 "TENMG");
-    AddSetting(true,  "TeNmg30",               new List<string> {"libraryV1"},         "Library",                                       "Split on the library opening cutscene",                                                             "TENMG");
-    AddSetting(false, "TeNmg31",               new List<string> {"libraryV2"},         "Library v2",                                    "Split when you move into the library (after the opening cutscene)",                                 "TENMG");
-    AddSetting(false, "TeNmg_LibraryV3",       new List<string> {"libraryV3"},         "Library v3",                                    "Split when you move into the library (An alternative to the cutscene)",                             "TENMG");
-    AddSetting(true,  "TeNmg32",               new List<string> {"LULibrary"},         "(9) Library LU",                                "Split when you acquire the life upgrade in library",                                                "TENMG");
-    AddSetting(false, "TeNmg33",               new List<string> {"hourglassRevisit"},  "Hourglass revisited",                           "Split when you come back to the hourglass chamber after you've killed Kaileena",                    "TENMG");
-    AddSetting(true,  "TeNmg34",               new List<string> {"WaterSword"},        "Water sword",                                   "Split when you get the water sword",                                                                "TENMG");
-    AddSetting(false, "TeNmg_trPortalEnter",   new List<string> {"trPortalEnter"},     "Enter Throne Room Portal",                      "Split when you enter the cutscene after breaking Throne Room wall",                                 "TENMG");
-    AddSetting(false, "TeNmg_trPortal",        new List<string> {"trPortal"},          "Throne Room (Portal)",                          "Split when you entered the Throne Room portal",                                                     "TENMG");
-    AddSetting(false, "TeNmg_trPortalExit",    new List<string> {"trPortalExit"},      "Exit Throne Room Portal",                       "Split when you exit the portal in Throne Room",                                                     "TENMG");
-    AddSetting(true,  "TeNmg35",               new List<string> {"maskOn"},            "The mask of the wraith",                        "Split when you get to the mask",                                                                    "TENMG");
-    AddSetting(false, "TeNmg_scPortalEnter",   new List<string> {"scPortalEnter"},     "Enter Sacred Caves Portal",                     "Split when you enter the portal in Sacred Caves",                                                   "TENMG");
-    AddSetting(false, "TeNmg_scPortal",        new List<string> {"scPortal"},          "Sacred Caves (Portal)",                         "Split when you entered the Secret Caves portal",                                                    "TENMG");
-    AddSetting(false, "TeNmg_scPortalExit",    new List<string> {"scPortalExit"},      "Exit Sacred Caves Portal",                      "Split when you exit the portal in Sacred Caves",                                                    "TENMG");
-    AddSetting(true,  "TeNmg36",               new List<string> {"griffinV1"},         "Sand griffin",                                  "Split when you kill the griffin",                                                                   "TENMG");
-    AddSetting(false, "TeNmg37",               new List<string> {"griffinV2"},         "Sand griffin v2",                               "Split when you jump to the platform after you've killed the griffin",                               "TENMG");
-    AddSetting(false, "TeNmg_ugPortalEnter",   new List<string> {"ugPortalEnter"},     "Enter Upper Garden Portal",                     "Split when you enter the portal in Upper Garden",                                                   "TENMG");
-    AddSetting(false, "TeNmg_ugPortal",        new List<string> {"ugPortal"},          "Upper Garden (Portal)",                         "Split when you entered the Garden Upper Portal",                                                    "TENMG");
-    AddSetting(false, "TeNmg_ugPortalExit",    new List<string> {"ugPortalExit"},      "Exit Upper Garden Portal",                      "Split when you exit the portal in Upper Garden",                                                    "TENMG");
-    AddSetting(true,  "TeNmg38",               new List<string> {"mirroredFates"},     "Mirrored fates",                                "Split on the sacrificial altar cutscene (sand wraith pov)",                                         "TENMG");
-    AddSetting(true,  "TeNmg39",               new List<string> {"favorUnknown"},      "A favor unknown",                               "Split on the cutscene where the sand wraith saves the prince by throwing an axe (sand wraith pov)", "TENMG");
-    AddSetting(true,  "TeNmg40",               new List<string> {"libraryRevisit"},    "Library revisited",                             "Split when you enter the library",                                                                  "TENMG");
-    AddSetting(true,  "TeNmgCave",             new List<string> {"mysticcaves"},       "Mystic Caves",                                  "Split when you enter mystic caves",                                                                 "TENMG");
-    AddSetting(true,  "TeNmg41",               new List<string> {"banana"},            "Light sword",                                   "Split when you pick up the light sword in mystic caves",                                            "TENMG");
-    AddSetting(true,  "TeNmgMechTWCave",       new List<string> {"mechtowercave"},     "Mechanical tower (Mystic Caves)",               "Split upon entering the Mechanical Tower from the cave entrance",                                   "TENMG");
-    AddSetting(true,  "TeNmg42",               new List<string> {"maskOff"},           "The death of a prince",                         "Split on the cutscene where you take the mask off",                                                 "TENMG");
-    AddSetting(true,  "TeNmgKaileenaPresent",  new List<string> {"kaileenaPresent"},   "Kaileena in present",                           "Split as you enter the portal after forcing Kaileena through",                                      "TENMG");
-    AddSetting(true,  "TeNmg43",               new List<string> {"Dahaka"},            "Dahaka",                                        "Split when you defeat Dahaka",                                                                      "TENMG");
-#endregion
-
-#region events
-
-    // ================================================== events ==================================================
-
-    Action action;
-    Action<float, float, float> actionXyz;
-    Action<float, float, float, float> actionXyzRange;
-    Action<float, float, float, float, float> actionXyZRange;
-    Action<float, float, float, float, float, float> actionXyzBounds;
-    Action<int[]> actionInts;
-
-    //                                                                                SettingSlugs:
-    //                                      EventType:int        Slug:string           List<string>        HashCodes:int[]?                  Condition:Func<bool>
-    (actionInts=maps                     => AddEvent(StartEvent, "Start",             new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevCutscene == 1 && Cutscene == 2)) (new int[] {1292342859});
-    (actionInts=maps                     => AddEvent(ResetEvent, "Reset",             new List<string> {}, maps,                             () => PrevMapId == 234881388 && IsMapOneOfCurrent(maps))) (new int[] {1292342859});
-
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "spPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (95.5f, 97.5f, -107f, -106f, 413.8f, 414.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "spPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (95.5f, 97.5f, -107f, -106f, 113.8f, 114.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "mpPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-211f, -209f, 139f, 141f, 440.8f, 441.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "mpPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-211f, -209f, 139f, 141f, 140.8f, 141.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "arPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-172f, -170f, 188f, 189f, 181.8f, 182.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "arPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-172f, -170f, 188f, 189f, 481.8f, 482.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "Tomb",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && StoryValue == 39)) (-94f, -93.5f, -193f, -185f, 18f, 18.1f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "prPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-71f, -69f, -117f, -115f, 19.8f, 20.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "prPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-71f, -69f, -117f, -115f, 319.8f, 320.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "trPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-53.5f, -51.5f, 113f, 114f, 117.8f, 118.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "scPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-72f, -70f, 273f, 274f, 132.8f, 133.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "scPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-72f, -70f, 273f, 274f, 432.8f, 433.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "ugPortalEnter",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (78f, 80f, 107f, 108f, 412.3f, 412.7f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "ugPortalExit",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (78f, 80f, 107f, 108f, 112.3f, 112.7f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "mechtowercave",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && MapId == 67111336 && StoryValue == 61)) (-218f, -216f, 0.4f, 4f, 445f, 446f);
-
-    (actionInts=maps                     => AddEvent(SplitEvent, "boat",              new List<string> {}, maps,                             () => IsBossDie(maps))) (new int[] {67109218});
-    (actionInts=maps                     => AddEvent(SplitEvent, "kaileena",          new List<string> {}, maps,                             () => IsBossDie(maps))) (new int[] {989966866});
-    (actionInts=maps                     => AddEvent(SplitEvent, "shahdee",           new List<string> {}, maps,                             () => IsBossDie(maps))) (new int[] {1006801609});
-
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "rng59",             new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => IsStoryGateAdv(59))) (-173f, -163f, -180f, -170f, 353f, 363f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "rng63",             new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => IsStoryGateAdv(63))) (-170f, -160f, -32f, -22f, 435f, 445f);
-    (actionInts=maps                     => AddEvent(SplitEvent, "kaileenaFirst",     new List<string> {}, maps,                             () => IsStoryGateAdv(38))) (new int[] {1006704431});
-
-    (actionInts=maps                     => AddEvent(SplitEvent, "banana",            new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevSecondaryWeapon != 50 && SecondaryWeapon == 50)) (new int[] {587202754, 587203393});
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent, "foundryFountain",   new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => (StoryValue == 58 || StoryValue == 59) && PrevPrinceState != 11 && PrinceState == 11)) (-173f, -163f, -180f, -170f, 353f, 363f);
-
-    (actionInts=maps                     => AddEvent(SplitEvent, "hourglassRevisit",  new List<string> {}, maps,                             () => IsMapChange(1006704427, maps[0]) && StoryValue == 45)) (new int[] {1006704429});
-    (actionInts=maps                     => AddEvent(SplitEvent, "trPortalEnter",     new List<string> {}, maps,                             () => IsMapChange(1006704431, maps[0]) && StoryValue == 45)) (new int[] {-1509855113});
-    (actionInts=maps                     => AddEvent(SplitEvent, "trPortal",          new List<string> {}, maps,                             () => IsMapChange(-1509855113, maps[0]) && StoryValue == 45)) (new int[] {285233488});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mysticcaves",       new List<string> {}, maps,                             () => IsMapChange(67116810, maps[0]) && StoryValue == 60)) (new int[] {1006801523});
-    (actionInts=maps                     => AddEvent(SplitEvent, "kaileenaPresent",   new List<string> {}, maps,                             () => IsMapChange(-1509855113, maps[0]) && StoryValue == 66)) (new int[] {285233488});
-
-    (actionInts=maps                     => AddEvent(SplitEvent, "ravenMan",          new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135462572});
-    (actionInts=maps                     => AddEvent(SplitEvent, "firstPortal",       new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 2)) (new int[] {285231807});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUFortress",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135501679});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUMechTower",       new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67145445});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUCentralHall",     new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67144144});
-    (actionInts=maps                     => AddEvent(SplitEvent, "spiderSword",       new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135462576});
-    (actionInts=maps                     => AddEvent(SplitEvent, "chasingShahdee",    new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {989860400});
-    (actionInts=maps                     => AddEvent(SplitEvent, "shahdeeFight",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 8)) (new int[] {285225353});
-    (actionInts=maps                     => AddEvent(SplitEvent, "spPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 8)) (new int[] {285235301});
-    (actionInts=maps                     => AddEvent(SplitEvent, "princeStare",       new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {989884886});
-    (actionInts=maps                     => AddEvent(SplitEvent, "EscapeDahaka01",    new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 10)) (new int[] {285231807});
-    (actionInts=maps                     => AddEvent(SplitEvent, "serpentSword",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 13)) (new int[] {1006704429});
-    (actionInts=maps                     => AddEvent(SplitEvent, "waterworks",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {687877048});
-    (actionInts=maps                     => AddEvent(SplitEvent, "lionSword",         new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 21)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mechElevator",      new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {687876652});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mechPortal",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {285235400});
-    (actionInts=maps                     => AddEvent(SplitEvent, "activationRuin",    new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67145437});
-    (actionInts=maps                     => AddEvent(SplitEvent, "arPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 18)) (new int[] {285235369});
-    (actionInts=maps                     => AddEvent(SplitEvent, "activationRestore", new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67145455});
-    (actionInts=maps                     => AddEvent(SplitEvent, "exitTomb",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosZ > 33)) (new int[] {135464247});
-    (actionInts=maps                     => AddEvent(SplitEvent, "prPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 40)) (new int[] {285235334});
-    (actionInts=maps                     => AddEvent(SplitEvent, "maskOn",            new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {285231214});
-    (actionInts=maps                     => AddEvent(SplitEvent, "scPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 47)) (new int[] {285233531});
-    (actionInts=maps                     => AddEvent(SplitEvent, "griffinV1",         new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosY < 195)) (new int[] {285231574});
-    (actionInts=maps                     => AddEvent(SplitEvent, "ugPortal",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 50)) (new int[] {285235445});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mirroredFates",     new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {1006801611});
-    (actionInts=maps                     => AddEvent(SplitEvent, "favorUnknown",      new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135501700});
-    (actionInts=maps                     => AddEvent(SplitEvent, "maskOff",           new List<string> {}, maps,                             () => IsCutsceneHit(maps) && StoryValue == 64)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "Dahaka",            new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosY > 200)) (new int[] {989966868});
-
-    (actionInts=maps                     => AddEvent(SplitEvent, "lastPortal",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {-1509855113, 285233488});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LULibrary",         new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67144064, 67144084});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUGarden",          new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {1006690753, 1006690755});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUShahdee",         new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {285225347, 1006717295});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LU019",             new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {989860398, 1006711848});
-    (actionInts=maps                     => AddEvent(SplitEvent, "gardenHall",        new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {135495097, 135495099});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV1",         new List<string> {}, maps,                             () => IsCutsceneHit(maps))) (new int[] {67116816, 67116821});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUWaterworks",      new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosX > 70)) (new int[] {687877046, 687877489});
-    (actionInts=maps                     => AddEvent(SplitEvent, "WaterSword",        new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PrevPosX > -98)) (new int[] {1006704427, 1006704429});
-    (actionInts=maps                     => AddEvent(SplitEvent, "LUPrison",          new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosX > -120)) (new int[] {135483948, 135516393, 16809649});
-    (actionInts=maps                     => AddEvent(SplitEvent, "scorpionSword",     new List<string> {}, maps,                             () => IsCutsceneHit(maps) && PosX < -164)) (new int[] {135483948, 135483950, 135505359, 135516393, 16809649});
-
-    (actionInts=maps                     => AddEvent(SplitEvent, "theSecondTower",    new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosZ < 402 && PosZ >= 400 && StoryValue == 15)) (new int[] {687907863});
-    (actionInts=maps                     => AddEvent(SplitEvent, "mechTower",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosZ < 410 && PosZ >= 410)) (new int[] {687876481});
-    (actionInts=maps                     => AddEvent(SplitEvent, "sandWraithDeathV1", new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosY < -13 && PosY >= -13 && PosZ < 391 && StoryValue == 33)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "sandWraithDeathV2", new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosY < -7 && PosY >= -9 && StoryValue == 33)) (new int[] {67112526});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV2",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosX < -112 && PosX >= -112 && StoryValue == 42)) (new int[] {67116821});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryV3",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && StoryValue == 42 && PrevPosX < -114 && PosX >= -115)) (new int[] {67116821});
-    (actionInts=maps                     => AddEvent(SplitEvent, "griffinV2",         new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosY > 166.5 && PosY <= 166.5)) (new int[] {285231574});
-    (actionInts=maps                     => AddEvent(SplitEvent, "libraryRevisit",    new List<string> {}, maps,                             () => IsMapOneOfCurrent(maps) && PrevPosX < -112 && PosX >= -112 && StoryValue == 60)) (new int[] {67116821});
 #endregion
 #endregion
 
@@ -968,6 +629,8 @@ startup
     // ====================================================================================================================
 
     refreshRate = 120;
+
+    LoadConfigFile("settings_pop_ww.xml", null, AddEvent);
 
 #region apply configured setting-event links
 
@@ -1209,6 +872,10 @@ startup
     infoBuilder = null;
     settingsWithNoEvents = null;
     eventsWithNoSettings = null;
+    gameMemory = null;
+    positionChecks = null;
+    positionNames = null;
+    filterOperators = null;
 
     GC.Collect();
 #endregion

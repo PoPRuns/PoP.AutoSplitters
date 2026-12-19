@@ -123,25 +123,7 @@ startup
 
     // ================================================== coordinate checks ==================================================
 
-    Func<float, float, float, bool> InBounds = (min, max, coord) => coord >= min && coord <= max;
-    Func<float, float, bool> InXBoundsOld = (min, max) => PrevPosX >= min && PrevPosX <= max;
-    Func<float, float, bool> InYBoundsOld = (min, max) => PrevPosY >= min && PrevPosY <= max;
-    Func<float, float, bool> InZBoundsOld = (min, max) => PrevPosZ >= min && PrevPosZ <= max;
-    Func<float, float, bool> InXBoundsCurrent = (min, max) => PosX >= min && PosX <= max;
-    Func<float, float, bool> InYBoundsCurrent = (min, max) => PosY >= min && PosY <= max;
-    Func<float, float, bool> InZBoundsCurrent = (min, max) => PosZ >= min && PosZ <= max;
-    Func<float, float, bool> InXBoundsOldOnly = (min, max) => PrevPosX >= min && PrevPosX <= max && !(PosX >= min && PosX <= max);
-    Func<float, float, bool> InYBoundsOldOnly = (min, max) => PrevPosY >= min && PrevPosY <= max && !(PosY >= min && PosY <= max);
-    Func<float, float, bool> InZBoundsOldOnly = (min, max) => PrevPosZ >= min && PrevPosZ <= max && !(PosZ >= min && PosZ <= max);
-    Func<float, float, bool> InXBoundsCurrentOnly = (min, max) => !(PrevPosX >= min && PrevPosX <= max) && PosX >= min && PosX <= max;
-    Func<float, float, bool> InYBoundsCurrentOnly = (min, max) => !(PrevPosY >= min && PrevPosY <= max) && PosY >= min && PosY <= max;
-    Func<float, float, bool> InZBoundsCurrentOnly = (min, max) => !(PrevPosZ >= min && PrevPosZ <= max) && PosZ >= min && PosZ <= max;
-
-    Func<float, float, float, float, float, float, float, float, float, bool> InXyzBounds = (xMin, xMax, yMin, yMax, zMin, zMax, x, y, z)
-    =>
-        x >= xMin && x <= xMax &&
-        y >= yMin && y <= yMax &&
-        z >= zMin && z <= zMax;
+    // every position check is a box; these check the current and the previous position, and entering and leaving the box
 
     Func<float, float, float, float, float, float, bool> InXyzBoundsOld = (xMin, xMax, yMin, yMax, zMin, zMax)
     =>
@@ -173,180 +155,33 @@ startup
         PosY >= yMin && PosY <= yMax &&
         PosZ >= zMin && PosZ <= zMax;
 
-    Func<float, float, float, bool> InRange = (targ, range, coord) => coord >= targ - range && coord <= targ + range;
-    Func<float, float, bool> InXRangeOld = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range;
-    Func<float, float, bool> InYRangeOld = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range;
-    Func<float, float, bool> InZRangeOld = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range;
-    Func<float, float, bool> InXRangeCurrent = (targ, range) => PosX >= targ - range && PosX <= targ + range;
-    Func<float, float, bool> InYRangeCurrent = (targ, range) => PosY >= targ - range && PosY <= targ + range;
-    Func<float, float, bool> InZRangeCurrent = (targ, range) => PosZ >= targ - range && PosZ <= targ + range;
-    Func<float, float, bool> InXRangeOldOnly = (targ, range) => PrevPosX >= targ - range && PrevPosX <= targ + range && !(PosX >= targ - range && PosX <= targ + range);
-    Func<float, float, bool> InYRangeOldOnly = (targ, range) => PrevPosY >= targ - range && PrevPosY <= targ + range && !(PosY >= targ - range && PosY <= targ + range);
-    Func<float, float, bool> InZRangeOldOnly = (targ, range) => PrevPosZ >= targ - range && PrevPosZ <= targ + range && !(PosZ >= targ - range && PosZ <= targ + range);
-    Func<float, float, bool> InXRangeCurrentOnly = (targ, range) => !(PrevPosX >= targ - range && PrevPosX <= targ + range) && PosX >= targ - range && PosX <= targ + range;
-    Func<float, float, bool> InYRangeCurrentOnly = (targ, range) => !(PrevPosY >= targ - range && PrevPosY <= targ + range) && PosY >= targ - range && PosY <= targ + range;
-    Func<float, float, bool> InZRangeCurrentOnly = (targ, range) => !(PrevPosZ >= targ - range && PrevPosZ <= targ + range) && PosZ >= targ - range && PosZ <= targ + range;
-
-    Func<float, float, float, bool> InXyRangeOld = (xTarg, yTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range;
-
-    Func<float, float, float, bool> InXyRangeCurrent = (xTarg, yTarg, range)
-    =>
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range;
-
-    Func<float, float, float, bool> InXyRangeOldOnly = (xTarg, yTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-        !(PosX >= xTarg - range && PosX <= xTarg + range &&
-          PosY >= yTarg - range && PosY <= yTarg + range);
-
-    Func<float, float, float, bool> InXyRangeCurrentOnly = (xTarg, yTarg, range)
-    =>
-        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range) &&
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range;
-
-    Func<float, float, float, float, float, float, float, bool> InXyzRange = (xTarg, yTarg, zTarg, range, x, y, z)
-    =>
-        x >= xTarg - range && x <= xTarg + range &&
-        y >= yTarg - range && y <= yTarg + range &&
-        z >= zTarg - range && z <= zTarg + range;
-
-    Func<float, float, float, float, bool> InXyzRangeOld = (xTarg, yTarg, zTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range;
-
-    Func<float, float, float, float, bool> InXyzRangeCurrent = (xTarg, yTarg, zTarg, range)
-    =>
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range &&
-        PosZ >= zTarg - range && PosZ <= zTarg + range;
-
-    Func<float, float, float, float, bool> InXyzRangeOldOnly = (xTarg, yTarg, zTarg, range)
-    =>
-        PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-        PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-        PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range &&
-        !(PosX >= xTarg - range && PosX <= xTarg + range &&
-          PosY >= yTarg - range && PosY <= yTarg + range &&
-          PosZ >= zTarg - range && PosZ <= zTarg + range);
-
-    Func<float, float, float, float, bool> InXyzRangeCurrentOnly = (xTarg, yTarg, zTarg, range)
-    =>
-        !(PrevPosX >= xTarg - range && PrevPosX <= xTarg + range &&
-          PrevPosY >= yTarg - range && PrevPosY <= yTarg + range &&
-          PrevPosZ >= zTarg - range && PrevPosZ <= zTarg + range) &&
-        PosX >= xTarg - range && PosX <= xTarg + range &&
-        PosY >= yTarg - range && PosY <= yTarg + range &&
-        PosZ >= zTarg - range && PosZ <= zTarg + range;
-
-    Func<float, float, float, float, float, float, float, float, bool> InXyZRange = (xTarg, yTarg, zTarg, xyRange, zRange, x, y, z)
-    =>
-        x >= xTarg - xyRange && x <= xTarg + xyRange &&
-        y >= yTarg - xyRange && y <= yTarg + xyRange &&
-        z >= zTarg - zRange && z <= zTarg + zRange;
-
-    Func<float, float, float, float, float, bool> InXyZRangeOld = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
-        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
-        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange;
-
-    Func<float, float, float, float, float, bool> InXyZRangeCurrent = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
-        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
-        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
-
-    Func<float, float, float, float, float, bool> InXyZRangeOldOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
-        PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
-        PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange &&
-        !(PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
-          PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
-          PosZ >= zTarg - zRange && PosZ <= zTarg + zRange);
-
-    Func<float, float, float, float, float, bool> InXyZRangeCurrentOnly = (xTarg, yTarg, zTarg, xyRange, zRange)
-    =>
-        !(PrevPosX >= xTarg - xyRange && PrevPosX <= xTarg + xyRange &&
-          PrevPosY >= yTarg - xyRange && PrevPosY <= yTarg + xyRange &&
-          PrevPosZ >= zTarg - zRange && PrevPosZ <= zTarg + zRange) &&
-        PosX >= xTarg - xyRange && PosX <= xTarg + xyRange &&
-        PosY >= yTarg - xyRange && PosY <= yTarg + xyRange &&
-        PosZ >= zTarg - zRange && PosZ <= zTarg + zRange;
-
-    Func<float, float, float, float, float, float, bool> InXyzExact = (xTarg, yTarg, zTarg, x, y, z)
-    =>
-        xTarg == x &&
-        yTarg == y &&
-        zTarg == z;
-
-    Func<float, float, float, bool> InXyzExactOld = (xTarg, yTarg, zTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY &&
-        zTarg == PrevPosZ;
-
-    Func<float, float, float, bool> InXyzExactCurrent = (xTarg, yTarg, zTarg)
-    =>
-        xTarg == PosX &&
-        yTarg == PosY &&
-        zTarg == PosZ;
-
-    Func<float, float, float, bool> InXyzExactOldOnly = (xTarg, yTarg, zTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY &&
-        zTarg == PrevPosZ &&
-        !(xTarg == PosX &&
-          yTarg == PosY &&
-          zTarg == PosZ);
-
-    Func<float, float, float, bool> InXyzExactCurrentOnly = (xTarg, yTarg, zTarg)
-    =>
-        !(xTarg == PrevPosX &&
-          yTarg == PrevPosY &&
-          zTarg == PrevPosZ) &&
-        xTarg == PosX &&
-        yTarg == PosY &&
-        zTarg == PosZ;
-
-    Func<float, float, float, float, bool> InXyExact = (xTarg, yTarg, x, y)
-    =>
-        xTarg == x &&
-        yTarg == y;
-
-    Func<float, float, bool> InXyExactOld = (xTarg, yTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY;
-
-    Func<float, float, bool> InXyExactCurrent = (xTarg, yTarg)
-    =>
-        xTarg == PosX &&
-        yTarg == PosY;
-
-    Func<float, float, bool> InXyExactOldOnly = (xTarg, yTarg)
-    =>
-        xTarg == PrevPosX &&
-        yTarg == PrevPosY &&
-        !(xTarg == PosX &&
-          yTarg == PosY);
-
-    Func<float, float, bool> InXyExactCurrentOnly = (xTarg, yTarg)
-    =>
-        !(xTarg == PrevPosX &&
-          yTarg == PrevPosY) &&
-        xTarg == PosX &&
-        yTarg == PosY;
+    // the six bounds (xMin, xMax, yMin, yMax, zMin, zMax) of the box described by the position attributes of the XML files.
+    // Each axis takes a lower and upper bound (XMin, XMax), or a coordinate (X) that is exact unless Range (or XyRange / ZRange) surrounds it.
+    // An axis with none of these is not checked: its bounds are infinite.
+    Func<Dictionary<string, float>, float[]> GetPositionBox = attributes =>
+    {
+        var box = new List<float>();
+        foreach (string axis in new string[] {"X", "Y", "Z"})
+        {
+            float range;
+            float min = float.NegativeInfinity;
+            float max = float.PositiveInfinity;
+            if (!attributes.TryGetValue("Range", out range))
+                attributes.TryGetValue(axis == "Z" ? "ZRange" : "XyRange", out range);
+            if (attributes.ContainsKey(axis))
+            {
+                min = attributes[axis] - range;
+                max = attributes[axis] + range;
+            }
+            if (attributes.ContainsKey(axis + "Min"))
+                min = attributes[axis + "Min"];
+            if (attributes.ContainsKey(axis + "Max"))
+                max = attributes[axis + "Max"];
+            box.Add(min);
+            box.Add(max);
+        }
+        return box.ToArray();
+    };
 #endregion
 
 #region runtime hash code computations
@@ -470,10 +305,7 @@ startup
         eventMaps[gameType].Add(slug, myEvent);
     };
 
-    Action<int, string, List<string>, int[], Func<bool>> AddEvent = (eventType, slug, settingSlugs, hashCodes, condition)
-        => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, emptyPostAction, SoT);
-
-    Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEvent_ = 
+    Action<int, string, List<string>, int[], Func<bool>, Action<bool>> AddEvent =
         (eventType, slug, settingSlugs, hashCodes, condition, postAction)
         => AddEventBase(eventType, slug, settingSlugs, hashCodes, condition, postAction, SoT);
 
@@ -569,136 +401,144 @@ startup
     };
 #endregion
 
+#region config file functions and helper variables
+
+    // ================================================== config file functions and helper variables ==================================================
+
+    // adds the <Setting> elements nested in an XML element through AddSetting, with parentSlug as the parent of the outermost ones
+    Action<System.Xml.Linq.XElement, string> LoadSettings = null;
+    LoadSettings = (parent, parentSlug) =>
+    {
+        foreach (System.Xml.Linq.XElement element in parent.Elements("Setting"))
+        {
+            string slug             = (string)element.Attribute("Id");
+            List<string> eventSlugs = ((string)element.Attribute("Events") ?? "").Split(new char[] {','}, StringSplitOptions.RemoveEmptyEntries).ToList();
+            AddSetting((string)element.Attribute("State") == "true", slug, eventSlugs, (string)element.Attribute("Label"), (string)element.Attribute("ToolTip"), parentSlug);
+            LoadSettings(element, slug);
+        }
+    };
+
+    // the memory variables are fields of the object that holds the variables shared between lambdas; any lambda using one of them leads to it
+    object gameMemory = new Func<float>(() => PosX).Target; // GC
+
+    // Key: Position attribute; Value: the check of the position box
+    var positionChecks = new Dictionary<string, Delegate> // GC
+    {
+        {"Current",     InXyzBoundsCurrent},
+        {"Old",         InXyzBoundsOld},
+        {"CurrentOnly", InXyzBoundsCurrentOnly},
+        {"OldOnly",     InXyzBoundsOldOnly}
+    };
+    var positionNames = new string[] {"X", "Y", "Z", "Range", "XyRange", "ZRange", "XMin", "XMax", "YMin", "YMax", "ZMin", "ZMax"}; // GC
+
+    // Key: filter suffix; Value: comparison
+    var filterOperators = new Dictionary<string, System.Linq.Expressions.ExpressionType> // GC
+    {
+        {"",        System.Linq.Expressions.ExpressionType.Equal},
+        {"Not",     System.Linq.Expressions.ExpressionType.NotEqual},
+        {"Below",   System.Linq.Expressions.ExpressionType.LessThan},
+        {"AtMost",  System.Linq.Expressions.ExpressionType.LessThanOrEqual},
+        {"Above",   System.Linq.Expressions.ExpressionType.GreaterThan},
+        {"AtLeast", System.Linq.Expressions.ExpressionType.GreaterThanOrEqual}
+    };
+
+    // one filter, such as PosX_Below="1", tested on the current variables (prefix "") or those of the previous update (prefix "Prev")
+    Func<Tuple<string, object[]>, string, System.Linq.Expressions.Expression> BuildFilter = (filter, prefix) =>
+    {
+        string[] parts = filter.Item1.Split('_');
+        string suffix  = parts.Length > 1 ? parts[1] : "";
+        System.Reflection.FieldInfo field = gameMemory.GetType().GetField(prefix + parts[0]);
+        if (field == null || !filterOperators.ContainsKey(suffix))
+            throw new Exception("Internal exception (ASL): unknown event filter " + prefix + filter.Item1 + ".");
+        System.Linq.Expressions.Expression variable = System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression.Constant(gameMemory), field);
+
+        // a list means any of its values, except for Not, where it means none of them
+        return filter.Item2
+            .Select(value => (System.Linq.Expressions.Expression)System.Linq.Expressions.Expression.MakeBinary(filterOperators[suffix], variable,
+                System.Linq.Expressions.Expression.Constant(Convert.ChangeType(value, field.FieldType, System.Globalization.CultureInfo.InvariantCulture), field.FieldType)))
+            .Aggregate((left, right) => suffix == "Not" ? System.Linq.Expressions.Expression.AndAlso(left, right) : System.Linq.Expressions.Expression.OrElse(left, right));
+    };
+
+    // loads the settings and events of Components/<fileName>, whose header comment describes the attributes;
+    // the filters of each event are compiled into one function here, so the update loop only runs compiled code
+    Action<string, string, Action<int, string, List<string>, int[], Func<bool>, Action<bool>>> LoadConfigFile = (fileName, parentSlug, addEvent) =>
+    {
+        if (!File.Exists("Components/" + fileName))
+            throw new FileNotFoundException(fileName + " not found in Components/.");
+        System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Load("Components/" + fileName).Root;
+        // multipop puts the settings of each game under the category declared in <MultiPoP>
+        if (parentSlug != null)
+            LoadSettings(root.Element("MultiPoP"), null);
+        LoadSettings(root.Element("Settings"), parentSlug);
+
+        foreach (System.Xml.Linq.XElement element in root.Element("Events").Elements("Event"))
+        {
+            string slug = (string)element.Attribute("Id");
+            int eventType;
+            switch ((string)element.Attribute("Type"))
+            {
+            case "Start": eventType = StartEvent; break;
+            case "Reset": eventType = ResetEvent; break;
+            case "Split": eventType = SplitEvent; break;
+            case "Misc":  eventType = MiscEvent;  break;
+            default: throw new Exception("Internal exception (ASL): event " + slug + " has an unknown type.");
+            }
+
+            var filters  = new List<Tuple<string, object[]>>();
+            var position = new Dictionary<string, float>();
+            foreach (System.Xml.Linq.XAttribute attribute in element.Attributes())
+            {
+                string name = attribute.Name.LocalName;
+                if (positionNames.Contains(name))
+                    position.Add(name, float.Parse(attribute.Value, System.Globalization.CultureInfo.InvariantCulture));
+                else if (name != "Type" && name != "Id" && name != "Position" && name != "OnEnter" && name != "Repeatable")
+                    filters.Add(Tuple.Create(name, (object[])attribute.Value.Split(',')));
+            }
+
+            float[] box = null;
+            int[] hashCodes = null;
+            if (position.Count > 0)
+            {
+                box = GetPositionBox(position);
+                if (box.All(float.IsInfinity))
+                    throw new Exception("Internal exception (ASL): event " + slug + " has a range but no coordinate.");
+                // only a box that is bounded on every axis can be put in hash buckets
+                if (!box.Any(float.IsInfinity))
+                    hashCodes = HashXyzBounds(box[0], box[1], box[2], box[3], box[4], box[5]);
+            }
+            if (hashCodes == null && filters.Any(filter => filter.Item1 == "MapId"))
+            {
+                hashCodes = filters.First(filter => filter.Item1 == "MapId").Item2
+                    .Select(value => Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            }
+
+            if (box == null && filters.Count == 0)
+                throw new Exception("Internal exception (ASL): event " + slug + " has no filters.");
+            // the position box (if there is one) and all the filters pass
+            Func<Delegate, string, System.Linq.Expressions.Expression> AllPass = (positionCheck, prefix) =>
+            {
+                List<System.Linq.Expressions.Expression> tests = filters.Select(filter => BuildFilter(filter, prefix)).ToList();
+                if (box != null)
+                    tests.Insert(0, System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(positionCheck), box.Select(bound => (System.Linq.Expressions.Expression)System.Linq.Expressions.Expression.Constant(bound))));
+                return tests.Aggregate((left, right) => System.Linq.Expressions.Expression.AndAlso(left, right));
+            };
+            System.Linq.Expressions.Expression condition = AllPass(positionChecks[(string)element.Attribute("Position") ?? "Current"], "");
+            if ((string)element.Attribute("OnEnter") == "true")
+                condition = System.Linq.Expressions.Expression.AndAlso(condition, System.Linq.Expressions.Expression.Not(AllPass(InXyzBoundsOld, "Prev")));
+
+            Action<bool> postAction = emptyPostAction;
+            if ((string)element.Attribute("Repeatable") == "true")
+                postAction = _ => CompletedEvents.Remove(slug);
+            addEvent(eventType, slug, new List<string>(), hashCodes, System.Linq.Expressions.Expression.Lambda<Func<bool>>(condition).Compile(), postAction);
+        }
+    };
+#endregion
+
 #region game-specific functions and helper variables
 
     // ================================================== game-specific functions and helper variables ==================================================
 
     int SandClouds = -1;
-#endregion
-#endregion
-
-#region CONFIGURATION
-
-    // ===================================================================================================================
-    // ================================================== CONFIGURATION ==================================================
-    // ===================================================================================================================
-
-#region settings
-
-    // ================================================== settings ==================================================
-
-    //Default:bool    Slug:string               EventSlugs:List<string>                            Description:string                  ToolTip:string?                                                 ParentSlug:string?
-    AddSetting(true,  "GasStation",             new List<string> {"GasStation"},                   "Enter Treasure Vaults",            "Split just before the first save prompt",                      null);
-    AddSetting(true,  "SandsUnleashed",         new List<string> {"SandsUnleashed"},               "Sands Unleashed",                  "Split on starting the first fight after the CGI cutscene",     null);
-    AddSetting(false, "FirstGuestRoom",         new List<string> {"FirstGuestRoom"},               "First Guest Room",                 "Split on entering the first guest room",                       null);
-    AddSetting(false, "SultanChamberZipless",   new List<string> {"SultanChamberZipless"},         "The Sultan's Chamber",             "Split on entering the Sultan's chamber at the cutscene",       null);
-    AddSetting(false, "SultanChamber",          new List<string> {"SultanChamber"},                "The Sultan's Chamber (death)",     "Split at the death abuse in Sultan's chamber",                 null);
-    AddSetting(false, "PalaceDefence",          new List<string> {"PalaceDefence"},                "The Palace's Defence System",      "Split on exiting the palace defense system",                   null);
-    AddSetting(false, "DadStart",               new List<string> {"DadStart"},                     "The Sand King",                    "Split on starting the fight with the Sand King",               null);
-    AddSetting(true,  "DadDead",                new List<string> {"DadDead"},                      "Death of the Sand King",           "Split at the end of the fight on loading the next area",       null);
-    AddSetting(false, "TheWarehouse",           new List<string> {"TheWarehouse"},                 "The Warehouse",                    "Split on hitting the button to let Farah enter Warehouse",     null);
-    AddSetting(false, "TheZoo",                 new List<string> {"TheZoo"},                       "The Sultan's Zoo",                 "Split on entering the zoo",                                    null);
-    AddSetting(false, "BirdCage",               new List<string> {"BirdCage"},                     "Atop a Bird Cage",                 "Split at the 'Atop a bird cage' save vortex",                  null);
-    AddSetting(false, "CliffWaterfalls",        new List<string> {"CliffWaterfalls"},              "Cliffs and Waterfall",             "Split at the start of cliffs and waterfall",                   null);
-    AddSetting(false, "TheBathsZipless",        new List<string> {"TheBathsZipless"},              "The Baths",                        "Split at the end of cliffs and Waterfall",                     null);
-    AddSetting(false, "TheBaths",               new List<string> {"TheBaths"},                     "The Baths (death)",                "Split on death abuse at the start of baths",                   null);
-    AddSetting(false, "SecondSword",            new List<string> {"SecondSword"},                  "Second Sword",                     "Split on obtaining the second sword at baths",                 null);
-    AddSetting(false, "TheDaybreak",            new List<string> {"TheDaybreak"},                  "Daybreak",                         "Split at the start of daybreak",                               null);
-    AddSetting(false, "TheMesshall",            new List<string> {"TheMesshall"},                  "Soldiers' Mess Hall (death)",      "Split on death abuse in the mess hall",                        null);
-    AddSetting(false, "DrawbridgeTower",        new List<string> {"DrawbridgeTower"},              "Drawbridge Tower",                 "Split near the first lever at Drawbridge Tower",               null);
-    AddSetting(false, "BrokenBridge",           new List<string> {"BrokenBridge"},                 "A Broken Bridge",                  "Split at the end of the collapsing bridge",                    null);
-    AddSetting(false, "TheCavesZipless",        new List<string> {"TheCavesZipless"},              "The Caves",                        "Split on entering the caves after the door",                   null);
-    AddSetting(false, "TheCaves",               new List<string> {"TheCaves"},                     "The Caves (alternate)",            "Split on the beam at the start of Waterfall",                  null);
-    AddSetting(false, "TheWaterfall",           new List<string> {"TheWaterfall"},                 "The Waterfall",                    "Split at the end of the descent in Waterfall",                 null);
-    AddSetting(false, "TheUGReservoirZipless",  new List<string> {"TheUGReservoirZipless"},        "Enter Underground Reservoir",      "Split on entering the underground reservoir",                  null);
-    AddSetting(false, "OutOfTheWell",           new List<string> {"OutOfTheWell"},                 "Out Of The Well",                  "Split when exiting the well",                                  null);
-    AddSetting(false, "TheUGReservoir",         new List<string> {"TheUGReservoir"},               "Exit Underground Reservoir",       "Split after the well, when passing through the archway",       null);
-    AddSetting(false, "TheSultanHarem",         new List<string> {"TheSultanHarem"},               "The Sultan's Harem",               "Split on the sultan's harem",                                  null);
-    AddSetting(false, "WhatDidYouCallMe",       new List<string> {"WhatDidYouCallMe"},             "What Did You Call Me",             "Split on The Sultan's Harem battle beginning",                 null);
-    AddSetting(false, "HallofLearning",         new List<string> {"HallofLearning"},               "The Hall of Learning",             "Split on entering the hall of learning",                       null);
-    AddSetting(false, "TheObservatory",         new List<string> {"TheObservatory"},               "Observatory (death)",              "Split on death abuse at the end of observatory",               null);
-    AddSetting(false, "ObservatoryEnter",       new List<string> {"ObservatoryEnter"},             "Enter Observatory",                "Split on enter the observatory",                               null);
-    AddSetting(false, "ObservatoryExit",        new List<string> {"ObservatoryExit"},              "Exit Observatory",                 "Split on exiting the observatory",                             null);
-    AddSetting(false, "HoLCourtyardsExit",      new List<string> {"HoLCourtyardsExit"},            "Exit Hall of Learning Courtyards", "Split on exiting hall of learning courtyards",                 null);
-    AddSetting(false, "TheAzadPrison",          new List<string> {"TheAzadPrison"},                "The Azad Prison",                  "Split on entering the prison",                                 null);
-    AddSetting(false, "TortureChamberZipless",  new List<string> {"TortureChamberZipless"},        "Torture Chamber",                  "Split on entering the torture chamber",                        null);
-    AddSetting(false, "TortureChamber",         new List<string> {"TortureChamber"},               "Torture Chamber (death)",          "Split on death abuse at the start of torture chamber",         null);
-    AddSetting(false, "TheElevator",            new List<string> {"TheElevator"},                  "The Elevator",                     "Split on entering the elevator",                               null);
-    AddSetting(false, "TheDreamZipless",        new List<string> {"TheDreamZipless"},              "A Magic Cavern",                   "Split at the start of the long unskippable cutscene",          null);
-    AddSetting(false, "TheDream",               new List<string> {"TheDream"},                     "A Magic Cavern (alternate)",       "Split at the start of the 'infinite' stairs",                  null);
-    AddSetting(false, "TheTomb",                new List<string> {"TheTomb"},                      "The Tomb",                         "Split at the start of the tomb",                               null);
-    AddSetting(false, "TowerofDawn",            new List<string> {"TowerofDawn"},                  "Tower of Dawn",                    "Split at the start of the ascent back up the Tower of Dawn",   null);
-    AddSetting(false, "SettingSun",             new List<string> {"SettingSun"},                   "Setting Sun",                      "Split on the Ladder near the setting sun save",                null);
-    AddSetting(true,  "HonorGlory",             new List<string> {"HonorGlory"},                   "Honor and Glory",                  "Split on starting the last fight with enemies",                null);
-    AddSetting(true,  "GrandRewind",            new List<string> {"GrandRewind"},                  "Grand Rewind",                     "Split on starting the Vizier fight",                           null);
-    AddSetting(true,  "SoTEnd",                 new List<string> {"SoTEndCredits","SoTEndVizier"}, "The End",                          "Split on defeating the Vizier or hitting the credits trigger", null);
-    AddSetting(false, "SoTLU",                  new List<string> {"SoTLU"},                        "Life Upgrades",                    "Split on obtaining each life upgrade",                         null);
-#endregion
-
-#region events
-
-    // ================================================== events ==================================================
-
-    Action action;
-    Action<float, float, float> actionXyz;
-    Action<float, float, float, float> actionXyzRange;
-    Action<float, float, float, float, float> actionXyZRange;
-    Action<float, float, float, float, float, float> actionXyzBounds;
-    Action<int[]> actionInts;
-
-    //                                                                                     SettingSlugs:
-    //                                      EventType:int         Slug:string               List<string>        HashCodes:int[]?                  Condition:Func<bool>
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(StartEvent,  "Start",                 new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && PrevStartValue != 1 && StartValue == 1 && XCam <= -92.8f)) (-103.264f, -103.262f, -4.8f, -4.798f, 1.341f, 1.343f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(ResetEvent,  "Reset",                 new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && XCam <= -92f && XCam > -92.8f)) (-103.264f, -103.262f, -4.8f, -4.798f, 1.341f, 1.343f);
-
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "GasStation",            new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (252f, 258f, 130.647f, 134f, 22.999f, 23.001f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "SandsUnleashed",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-6.177f, -6.175f, 62.905f, 62.907f, 7.604f, 7.606f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "FirstGuestRoom",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (30.297f, 30.299f, 42.126f, 42.128f, 12.998f, 13f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "SultanChamberZipless",  new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (98.445f, 98.447f, 39.567f, 39.57f, -8.96f, -8.958f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "SultanChamber",         new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (134.137f, 134.139f, 54.990f, 54.992f, -32.791f, -32.789f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "PalaceDefence",         new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (4.547f, 8.851f, 40.494f, 47.519f, -39.001f, -38.999f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "DadStart",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (6.714f, 6.716f, 57.698f, 57.7f, 21.005f, 21.007f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "DadDead",               new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-6.001f, -5.999f, -18.6f, -18.4f, 1.998f, 2.001f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheWarehouse",          new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-73.352f, -71.233f, -28.5f, -26.868f, -1.001f, -0.818f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheZoo",                new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-141.299f, -139.797f, -47.21f, -42.801f, -31.1f, -30.9f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "BirdCage",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-211f, -208f, -23f, -21f, -9f, -8.8f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "CliffWaterfalls",       new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-233.6f, -231.4f, 33.7f, 35f, -42.6f, -42.4f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheBathsZipless",       new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-215.85f, -214.089f, 54.261f, 58.699f, -43.501f, -43.499f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheBaths",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-211.427f, -211.425f, 56.602f, 56.604f, -43.501f, -43.499f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "SecondSword",           new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-106.819f, -106.817f, 81.097f, 81.099f, -27.269f, -27.267f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheDaybreak",           new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-76f, -70f, 192.4f, 197.6f, -56.6f, -54f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheMesshall",           new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-183.267f, -183.265f, 234.685f, 234.687f, -37.528f, -37.526f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "DrawbridgeTower",       new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-267f, -262f, 232f, 267f, -35.6f, -35.5f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "BrokenBridge",          new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-265f, -257f, 159f, 167f, -13.6f, -13.4f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheCavesZipless",       new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-303f, -297.5f, 112f, 113.5f, -56.1f, -55.9f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheCaves",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-246.839f, -241.677f, 78.019f, 87.936f, -71.731f, -70.7f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheWaterfall",          new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-242f, -240.5f, 79.5f, 83f, -121f, -118f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheUGReservoirZipless", new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-121f, -110f, -9f, -7f, -154.1f, -153.9f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "OutOfTheWell",          new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-62.93f, -62.61f, 58.10f, 58.12f, -26.18f, -24.09f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheUGReservoir",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-51.477f, -48.475f, 72.155f, 73.657f, -24.802f, -24.799f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheSultanHarem",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (-9.3f, -6.604f, 148.46f, 151.7f, -24f, -23.8f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "WhatDidYouCallMe",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (35.90f, 38f, 134.01f, 137f, -23.99f, -23.8f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "HallofLearning",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (73f, 79f, 161f, 163f, -24.1f, -23.9f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheObservatory",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (139.231f, 139.233f, 162.556f, 162.558f, -29.502f, -29.5f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "ObservatoryEnter",      new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (86.778f, 88.996f, 183.5f, 186.2f, -23.5f, -23.5f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "ObservatoryExit",       new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (137f, 141f, 164f, 164.67f, -29.5f, -29.2f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "HoLCourtyardsExit",     new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (72f, 77f, 90f, 95.7f, -27.1f, -26.9f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheAzadPrison",         new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (190f, 195f, -21f, -19f, -17.6f, -17.3f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TortureChamberZipless", new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (187.5f, 192.5f, -39f, -37.5f, -119.1f, -118.9f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TortureChamber",        new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (189.999f, 190.001f, -43.278f, -43.276f, -119.001f, -118.999f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheElevator",           new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (74f, 75f, -46.751f, -43.252f, -34f, -33f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheDreamZipless",       new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (99f, 101f, -11f, -10f, -56f, -54f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheDream",              new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (95.8f, 96f, -25.1f, -24.9f, -74.9f, -74.7f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TheTomb",               new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (100.643f, 100.645f, -11.543f, -11.541f, -67.588f, -67.586f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "TowerofDawn",           new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (35.5f, 35.7f, -50f, -39f, -32f, -30f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "SettingSun",            new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (60f, 61f, -58f, -57f, 30f, 32f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "HonorGlory",            new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (81f, 82f, -60.3f, -59.7f, 89f, 90f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "GrandRewind",           new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2))) (660.376f, 660.378f, 190.980f, 190.983f, 0.432f, 0.434f);
-
-    (actionXyZRange=(x,y,z,r1,r2)        => AddEvent(SplitEvent,  "SoTEndVizier",          new List<string> {}, HashXyZRange(x,y,z,r1,r2),        () => InXyZRangeCurrent(x, y, z, r1, r2) && VizierHealth == 4)) (660f, 213f, 0f, 10f, 3f);
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent(SplitEvent,  "SoTEndCredits",         new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrent(x1, x2, y1, y2, z1, z2) && Rewind == 0)) (658.26f, 661.46f, 210.92f, 213.72f, 9.8f, 12.5f);
-
-    (actionXyzBounds=(x1,x2,y1,y2,z1,z2) => AddEvent_(SplitEvent, "SoTLU",                 new List<string> {}, HashXyzBounds(x1,x2,y1,y2,z1,z2), () => InXyzBoundsCurrentOnly(x1, x2, y1, y2, z1, z2), _ => CompletedEvents.Remove("SoTLU"))) (-492.608f, -492.606f, -248.833f, -248.831f, 0.219f, 0.221f);
 #endregion
 #endregion
 
@@ -709,6 +549,8 @@ startup
     // ====================================================================================================================
 
     refreshRate = 120;
+
+    LoadConfigFile("settings_pop_sot.xml", null, AddEvent);
 
 #region apply configured setting-event links
 
@@ -950,6 +792,10 @@ startup
     infoBuilder = null;
     settingsWithNoEvents = null;
     eventsWithNoSettings = null;
+    gameMemory = null;
+    positionChecks = null;
+    positionNames = null;
+    filterOperators = null;
 
     GC.Collect();
 #endregion
@@ -1102,4 +948,3 @@ split
 {
     return vars.Split();
 }
-

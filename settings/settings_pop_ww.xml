@@ -1,0 +1,1231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and events of Prince of Persia: Warrior Within.
+
+     A setting turns on the events listed in Events="slug" (several: "slug,slug").
+     Settings are off by default. State="true" turns one on.
+     A setting with settings inside it is a category.
+     Only multipop reads <MultiPoP>: its category for this game, under which it adds the settings below.
+
+     An event has a Type (Start, Reset, Split or Misc), an Id and filters. It triggers when all its filters pass.
+       Variable="value"            the game variable equals the value ("a, b" means any of them)
+       Variable_Not                is not the value
+       Variable_Below / _AtMost    is < / <= the value
+       Variable_Above / _AtLeast   is > / >= the value
+       PrevVariable                the value on the previous update
+       OnEnter="true"              the filters did not all pass on the previous update
+       Repeatable="true"           the event can trigger again
+
+     The position attributes describe a box. Use any mix of them: an axis with none of them is not checked.
+       XMin XMax YMin YMax ZMin ZMax   lower and upper bounds
+       X Y Z                           an exact coordinate, or the centre of a range
+       Range, or XyRange ZRange        the range around X, Y and Z
+       Position="..."                  Current (default): the position is in the box. Old: the previous position was.
+                                       CurrentOnly: it has just entered the box. OldOnly: it has just left it.
+     A box bounded on every axis, or else MapId, also decides where the event is looked up.
+     Any other event is checked on every update.
+
+     Give every setting and event a unique Id. Order the attributes like this, one line each:
+       Setting: 1. Id, Label, Events   2. ToolTip             3. State if needed
+       Event:   1. Type, Id            2. MapId and position  3. the other filters
+-->
+<Game>
+    <MultiPoP>
+        <Setting Id="MultiPoPWW" Label="Prince of Persia: Warrior Within" Events="WWStart" State="true" ToolTip="Start/split for WW">
+            <Setting
+                Id="WWStartSplit" Label="Start New Game" Events="WWStartSplit"
+                ToolTip="Split on starting a WW run"
+                State="true"
+            />
+        </Setting>
+    </MultiPoP>
+    <Settings>
+        <Setting Id="AnyGlitched" Label="Any% (Standard) and Any% (Zipless) splits">
+            <Setting
+                Id="Any0" Label="Boat" Events="boat"
+                ToolTip="Split when the boat ending cutscene starts playing"
+                State="true"
+            />
+            <Setting
+                Id="Any1" Label="Raven man" Events="ravenMan"
+                ToolTip="Split on the cutscene where you're introduced to a raven master"
+                State="true"
+            />
+            <Setting
+                Id="Any2" Label="Time portal" Events="firstPortal"
+                ToolTip="Split when you go through the first time portal"
+                State="true"
+            />
+            <Setting
+                Id="Any3" Label="Foundy fountain" Events="foundryFountain"
+                ToolTip="Split when you drink from the foundry fountain while having 58/59 storygate"
+                State="true"
+            />
+            <Setting
+                Id="Any4" Label="Scorpion sword" Events="scorpionSword"
+                ToolTip="Split when you get the scorpion sword"
+                State="true"
+            />
+            <Setting
+                Id="Any5" Label="Light sword" Events="banana"
+                ToolTip="Split when you pick up the light sword in mystic caves"
+            />
+            <Setting
+                Id="Any6" Label="Mechanical tower (63)" Events="rng63"
+                ToolTip="Split when you acquire storygate 63"
+                State="true"
+            />
+            <Setting
+                Id="Any7" Label="Second portal" Events="lastPortal"
+                ToolTip="Split when you go through the time portal in the throne room"
+                State="true"
+            />
+            <Setting
+                Id="Any8" Label="Kaileena" Events="kaileena"
+                ToolTip="Split when you kill Kaileena in sacred caves"
+                State="true"
+            />
+        </Setting>
+        <Setting Id="TEStandard" Label="True Ending (Standard) splits">
+            <Setting
+                Id="TeStandard0" Label="Boat" Events="boat"
+                ToolTip="Split when the boat ending cutscene starts playing"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard1" Label="Raven man" Events="ravenMan"
+                ToolTip="Split on the cutscene where you're introduced to a raven master"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard2" Label="Time portal" Events="firstPortal"
+                ToolTip="Split when you go through the first time portal"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard3" Label="(1) fortress entrance LU" Events="LUFortress"
+                ToolTip="Split when you acquire the life upgrade in fortress entrance"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard4" Label="(2) Prison LU" Events="LUPrison"
+                ToolTip="Split when you acquire the life upgrade in prison"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard5" Label="(3) Library LU" Events="LULibrary"
+                ToolTip="Split when you acquire the life upgrade in library"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard6" Label="(4) Mechanical tower LU" Events="LUMechTower"
+                ToolTip="Split when you acquire the life upgrade in mechanical tower"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard7" Label="(5) Garden LU" Events="LUGarden"
+                ToolTip="Split when you acquire the life upgrade in garden"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard8" Label="(6) Waterworks LU" Events="LUWaterworks"
+                ToolTip="Split when you acquire the life upgrade in waterworks"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard9" Label="(7) Sacrificial altar LU" Events="LUShahdee"
+                ToolTip="Split when you acquire the life upgrade in sacrificial altar"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard10" Label="(8) Southern passage LU" Events="LU019"
+                ToolTip="Split when you acquire the life upgrade in southern passage"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard11" Label="(9) Central hall LU" Events="LUCentralHall"
+                ToolTip="Split when you acquire the life upgrade in central hall"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard12" Label="Water sword" Events="WaterSword"
+                ToolTip="Split when you get the water sword"
+                State="true"
+            />
+            <Setting
+                Id="TeStandard13" Label="Dahaka" Events="Dahaka"
+                ToolTip="Split when you defeat Dahaka"
+                State="true"
+            />
+        </Setting>
+        <Setting Id="TEZipless" Label="True Ending (Zipless) splits">
+            <Setting
+                Id="TeZipless1" Label="Raven man" Events="ravenMan"
+                ToolTip="Split on the cutscene where you're introduced to a raven master"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless2" Label="Time portal" Events="firstPortal"
+                ToolTip="Split when you go through the first time portal"
+            />
+            <Setting
+                Id="TeZipless3" Label="(1) Central hall LU" Events="LUCentralHall"
+                ToolTip="Split when you acquire the life upgrade in central hall"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless4" Label="(2) Waterworks LU" Events="LUWaterworks"
+                ToolTip="Split when you acquire the life upgrade in waterworks"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless5" Label="(3) Garden LU" Events="LUGarden"
+                ToolTip="Split when you acquire the life upgrade in garden"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless0" Label="Boat" Events="boat"
+                ToolTip="Split when the boat ending cutscene starts playing"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless6" Label="(4) Fortress entrance LU" Events="LUFortress"
+                ToolTip="Split when you acquire the life upgrade in fortress entrance"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless7" Label="Foundry (59)" Events="rng59"
+                ToolTip="Split when you acquire storygate 59"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless8" Label="(5) Prison LU" Events="LUPrison"
+                ToolTip="Split when you acquire the life upgrade in prison"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless9" Label="(6) Library LU" Events="LULibrary"
+                ToolTip="Split when you acquire the life upgrade in library"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless10" Label="Light sword" Events="banana"
+                ToolTip="Split when you pick up the light sword in mystic caves"
+            />
+            <Setting
+                Id="TeZipless11" Label="Mechanical tower (63)" Events="rng63"
+                ToolTip="Split when you acquire storygate 63"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless12" Label="(7) Mechanical tower LU" Events="LUMechTower"
+                ToolTip="Split when you acquire the life upgrade in mechanical tower"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless13" Label="(8) Southern passage LU" Events="LU019"
+                ToolTip="Split when you acquire the life upgrade in southern passage"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless14" Label="(9) Sacrificial altar LU" Events="LUShahdee"
+                ToolTip="Split when you acquire the life upgrade in sacrificial altar"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless15" Label="Water sword" Events="WaterSword"
+                ToolTip="Split when you get the water sword"
+                State="true"
+            />
+            <Setting
+                Id="TeZipless16" Label="Dahaka" Events="Dahaka"
+                ToolTip="Split when you defeat Dahaka"
+                State="true"
+            />
+        </Setting>
+        <Setting Id="AnyNMG" Label="Any% (No Major Glitches) splits">
+            <Setting
+                Id="AnyNmg0" Label="Boat" Events="boat"
+                ToolTip="Split when the boat ending cutscene starts playing"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg1" Label="Spider sword" Events="spiderSword"
+                ToolTip="Split on the cutscene where you get the spider sword"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg2" Label="Raven man" Events="ravenMan"
+                ToolTip="Split on the cutscene where you're introduced to a raven master"
+            />
+            <Setting
+                Id="AnyNmg3" Label="Time portal" Events="firstPortal"
+                ToolTip="Split when you go through the first time portal"
+            />
+            <Setting
+                Id="AnyNmg4" Label="Soutern passage (chasing Shahdee)" Events="chasingShahdee"
+                ToolTip="Split when you come to southern passage past"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmgShadeeFight" Label="A Damsel In Distress (Fight with Shadee)" Events="shahdeeFight"
+                ToolTip="Split before the fight with Shahdee"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg5" Label="Shahdee (a damsel in distress)" Events="shahdee"
+                ToolTip="Split when you kill Shahdee"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_spPortalEnter" Label="Enter Southern Passage Portal" Events="spPortalEnter"
+                ToolTip="Split when you enter the portal in Southern Passage"
+            />
+            <Setting
+                Id="AnyNmg_spPortal" Label="Southern Passage (Portal)" Events="spPortal"
+                ToolTip="Split when you entered the Southern Passage portal"
+            />
+            <Setting
+                Id="AnyNmg_spPortalExit" Label="Exit Southern Passage Portal" Events="spPortalExit"
+                ToolTip="Split when you exit the portal in Southern Passage"
+            />
+            <Setting
+                Id="AnyNmg6" Label="The Dahaka" Events="princeStare"
+                ToolTip="Split on the cutscene before the first Dahaka chase (southern passage present)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmgHElpHand" Label="A Helping Hand (Portal)" Events="EscapeDahaka01"
+                ToolTip="Split after the first escape from the Dahaka (When entered the portal)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg7" Label="Serpent sword" Events="serpentSword"
+                ToolTip="Split on the cutscene where you get the serpent sword (hourglass chamber)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg8" Label="Garden hall" Events="gardenHall"
+                ToolTip="Split when you come to garden hall"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg9" Label="Waterworks" Events="waterworks"
+                ToolTip="Split when you come to garden waterworks"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg10" Label="Lion sword" Events="lionSword"
+                ToolTip="Split on the cutscene where you get the lion sword (central hall)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_Second_Tower" Label="The Second Tower" Events="theSecondTower"
+                ToolTip="Split before the mechanical tower(before fight)"
+            />
+            <Setting
+                Id="AnyNmg11" Label="Mechanical tower" Events="mechTower"
+                ToolTip="Split when you clilmb up into the mechanical tower"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg12" Label="Mechanical tower v2 (elevator cutscene)" Events="mechElevator"
+                ToolTip="Split on the cutscene where you jump down on the elevator at the start of mech tower"
+            />
+            <Setting
+                Id="AnyNmg_mpPortalEnter" Label="Enter Mechanical Pit Portal" Events="mpPortalEnter"
+                ToolTip="Split when you enter the portal in Mechanical Pit"
+            />
+            <Setting
+                Id="AnyNmg13" Label="Mechanical Pit Portal" Events="mechPortal"
+                ToolTip="Split when you go through the time portal in mechanical pit"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_mpPortalExit" Label="Exit Mechanical Pit Portal" Events="mpPortalExit"
+                ToolTip="Split when you exit the portal in Mechanical Pit"
+            />
+            <Setting
+                Id="AnyNmg14" Label="Activation room in ruin" Events="activationRuin"
+                ToolTip="Split when you come to the mech tower activation room in the present"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_arPortalEnter" Label="Enter Activation room Portal" Events="arPortalEnter"
+                ToolTip="Split when you enter the portal in Activation room"
+            />
+            <Setting
+                Id="AnyNmg_arPortal" Label="Activation room (Portal)" Events="arPortal"
+                ToolTip="Split when you entered the Activation Room portal"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_arPortalExit" Label="Exit Activation room Portal" Events="arPortalExit"
+                ToolTip="Split when you exit the portal in Activation room"
+            />
+            <Setting
+                Id="AnyNmg15" Label="Activation room restored" Events="activationRestore"
+                ToolTip="Split when you come to the mech tower activation room in the past"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg16" Label="The death of a sand wraith (central hall)" Events="sandWraithDeathV1"
+                ToolTip="Split in central hall next to the fountain after you've activated both towers"
+            />
+            <Setting
+                Id="AnyNmg17" Label="The death of a sand wraith v2 (central hall)" Events="sandWraithDeathV2"
+                ToolTip="Alternate split located deeper into the corridor so you can't hit it early when jumping down"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg18" Label="Death of the empress" Events="kaileenaFirst"
+                ToolTip="Split when you kill Kaileena in the throne room (34-&gt;38)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmgTomb" Label="Enter the tomb after cutscene" Events="Tomb"
+                ToolTip="Split when you enter the tomb"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg19" Label="Exit the tomb" Events="exitTomb"
+                ToolTip="Split when you leave the tomb"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_prPortalEnter" Label="Enter Prison Portal" Events="prPortalEnter"
+                ToolTip="Split when you enter the portal in Prison"
+            />
+            <Setting
+                Id="AnyNmg_prPortal" Label="Prison Portal (Portal)" Events="prPortal"
+                ToolTip="Split when you entered the Prison portal"
+            />
+            <Setting
+                Id="AnyNmg_prPortalExit" Label="Exit Prison Portal" Events="prPortalExit"
+                ToolTip="Split when you exit the portal in Prison"
+            />
+            <Setting
+                Id="AnyNmg20" Label="Scorpion sword" Events="scorpionSword"
+                ToolTip="Split when you get the scorpion sword"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg21" Label="Library" Events="libraryV1"
+                ToolTip="Split on the library opening cutscene"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg22" Label="Library v2" Events="libraryV2"
+                ToolTip="Split when you move into the library (after the opening cutscene)"
+            />
+            <Setting
+                Id="AnyNmg_LibraryV3" Label="Library v3" Events="libraryV3"
+                ToolTip="Split when you move into the library (An alternative to the cutscene)"
+            />
+            <Setting
+                Id="AnyNmg23" Label="Hourglass revisited" Events="hourglassRevisit"
+                ToolTip="Split when you come back to the hourglass chamber after you've killed Kaileena"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_trPortalEnter" Label="Enter Throne Room Portal" Events="trPortalEnter"
+                ToolTip="Split when you enter the cutscene after breaking Throne Room wall"
+            />
+            <Setting
+                Id="AnyNmg_trPortal" Label="Throne Room (Portal)" Events="trPortal"
+                ToolTip="Split when you entered the Throne Room portal"
+            />
+            <Setting
+                Id="AnyNmg_trPortalExit" Label="Exit Throne Room Portal" Events="trPortalExit"
+                ToolTip="Split when you exit the portal in Throne Room"
+            />
+            <Setting
+                Id="AnyNmg24" Label="The mask of the wraith" Events="maskOn"
+                ToolTip="Split when you get to the mask"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg_scPortalEnter" Label="Enter Sacred Caves Portal" Events="scPortalEnter"
+                ToolTip="Split when you enter the portal in Sacred Caves"
+            />
+            <Setting
+                Id="AnyNmg_scPortal" Label="Sacred Caves (Portal)" Events="scPortal"
+                ToolTip="Split when you entered the Secret Caves portal"
+            />
+            <Setting
+                Id="AnyNmg_scPortalExit" Label="Exit Sacred Caves Portal" Events="scPortalExit"
+                ToolTip="Split when you exit the portal in Sacred Caves"
+            />
+            <Setting
+                Id="AnyNmg25" Label="Sand griffin" Events="griffinV1"
+                ToolTip="Split when you kill the griffin"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg26" Label="Sand griffin v2" Events="griffinV2"
+                ToolTip="Split when you jump to the platform after you've killed the griffin"
+            />
+            <Setting
+                Id="AnyNmg_ugPortalEnter" Label="Enter Upper Garden Portal" Events="ugPortalEnter"
+                ToolTip="Split when you enter the portal in Upper Garden"
+            />
+            <Setting
+                Id="AnyNmg_ugPortal" Label="Upper Garden (Portal)" Events="ugPortal"
+                ToolTip="Split when you entered the Garden Upper Portal"
+            />
+            <Setting
+                Id="AnyNmg_ugPortalExit" Label="Exit Upper Garden Portal" Events="ugPortalExit"
+                ToolTip="Split when you exit the portal in Upper Garden"
+            />
+            <Setting
+                Id="AnyNmg27" Label="Mirrored fates" Events="mirroredFates"
+                ToolTip="Split on the sacrificial altar cutscene (sand wraith pov)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg28" Label="A favor unknown" Events="favorUnknown"
+                ToolTip="Split on the cutscene where the sand wraith saves the prince by throwing an axe (sand wraith pov)"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg29" Label="Library revisited" Events="libraryRevisit"
+                ToolTip="Split when you enter the library"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmgCave" Label="Mystic Caves" Events="mysticcaves"
+                ToolTip="Split when you enter mystic caves"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg30" Label="Light sword" Events="banana"
+                ToolTip="Split when you pick up the light sword in mystic caves"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmgMechTWCave" Label="Mechanical tower (Mystic Caves)" Events="mechtowercave"
+                ToolTip="Split upon entering the Mechanical Tower from the cave entrance"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg31" Label="The death of a prince" Events="maskOff"
+                ToolTip="Split on the cutscene where you take the mask off"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmgKaileenaPresent" Label="Kaileena in present" Events="kaileenaPresent"
+                ToolTip="Split as you enter the portal after forcing Kaileena through"
+                State="true"
+            />
+            <Setting
+                Id="AnyNmg32" Label="Kaileena" Events="kaileena"
+                ToolTip="Split when you kill Kaileena in sacred caves"
+                State="true"
+            />
+        </Setting>
+        <Setting Id="TENMG" Label="True Ending (No Major Glitches) splits">
+            <Setting
+                Id="TeNmg0" Label="Boat" Events="boat"
+                ToolTip="Split when the boat ending cutscene starts playing"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg1" Label="Spider sword" Events="spiderSword"
+                ToolTip="Split on the cutscene where you get the spider sword"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg2" Label="Raven man" Events="ravenMan"
+                ToolTip="Split on the cutscene where you're introduced to a raven master"
+            />
+            <Setting
+                Id="TeNmg3" Label="Time portal" Events="firstPortal"
+                ToolTip="Split when you go through the first time portal"
+            />
+            <Setting
+                Id="TeNmg4" Label="Soutern passage (chasing Shahdee)" Events="chasingShahdee"
+                ToolTip="Split when you come to southern passage past"
+                State="true"
+            />
+            <Setting
+                Id="TeNmgShadeeFight" Label="A Damsel In Distress (Fight with Shadee)" Events="shahdeeFight"
+                ToolTip="Split before the fight with Shahdee"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg5" Label="(1) Southern passage LU" Events="LU019"
+                ToolTip="Split when you acquire the life upgrade in southern passage"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg6" Label="Shahdee (a damsel in distress)" Events="shahdee"
+                ToolTip="Split when you kill Shahdee"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg7" Label="(2) Sacrificial alter LU" Events="LUShahdee"
+                ToolTip="Split when you acquire the life upgrade in sacrificial altar"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_spPortalEnter" Label="Enter Southern Passage Portal" Events="spPortalEnter"
+                ToolTip="Split when you enter the portal in Southern Passage"
+            />
+            <Setting
+                Id="TeNmg_spPortal" Label="Southern Passage (Portal)" Events="spPortal"
+                ToolTip="Split when you entered the Southern Passage portal"
+            />
+            <Setting
+                Id="TeNmg_spPortalExit" Label="Exit Southern Passage Portal" Events="spPortalExit"
+                ToolTip="Split when you exit the portal in Southern Passage"
+            />
+            <Setting
+                Id="TeNmg8" Label="The Dahaka" Events="princeStare"
+                ToolTip="Split on the cutscene before the first Dahaka chase (southern passage present)"
+                State="true"
+            />
+            <Setting
+                Id="TeNmgHElpHand" Label="A Helping Hand (Portal)" Events="EscapeDahaka01"
+                ToolTip="Split after the first escape from the Dahaka (When entered the portal)"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg9" Label="(3) Fortress entrance LU" Events="LUFortress"
+                ToolTip="Split when you acquire the life upgrade in fortress entrance"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg10" Label="Serpent sword" Events="serpentSword"
+                ToolTip="Split on the cutscene where you get the serpent sword (hourglass chamber)"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg11" Label="Garden hall" Events="gardenHall"
+                ToolTip="Split when you come to garden hall"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg12" Label="Waterworks" Events="waterworks"
+                ToolTip="Split when you come to garden waterworks"
+            />
+            <Setting
+                Id="TeNmg13" Label="(4) Waterworks LU" Events="LUWaterworks"
+                ToolTip="Split when you acquire the life upgrade in waterworks"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg15" Label="(5) Garden LU" Events="LUGarden"
+                ToolTip="Split when you acquire the life upgrade in garden"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg16" Label="(6) Central hall LU" Events="LUCentralHall"
+                ToolTip="Split when you acquire the life upgrade in central hall"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg17" Label="Lion sword" Events="lionSword"
+                ToolTip="Split on the cutscene where you get the lion sword (central hall)"
+            />
+            <Setting
+                Id="TeNmg_Second_Tower" Label="The Second Tower" Events="theSecondTower"
+                ToolTip="Split before the mechanical tower(before fight)"
+            />
+            <Setting
+                Id="TeNmg18" Label="Mechanical tower" Events="mechTower"
+                ToolTip="Split when you clilmb up into the mechanical tower"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg19" Label="Mechanical tower v2 (elevator cutscene)" Events="mechElevator"
+                ToolTip="Split on the cutscene where you jump down on the elevator at the start of mech tower"
+            />
+            <Setting
+                Id="TeNmg_mpPortalEnter" Label="Enter Mechanical Pit Portal" Events="mpPortalEnter"
+                ToolTip="Split when you enter the portal in Mechanical Pit"
+            />
+            <Setting
+                Id="TeNmg20" Label="Mechanical Pit Portal" Events="mechPortal"
+                ToolTip="Split when you go through the time portal in mechanical pit"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_mpPortalExit" Label="Exit Mechanical Pit Portal" Events="mpPortalExit"
+                ToolTip="Split when you exit the portal in Mechanical Pit"
+            />
+            <Setting
+                Id="TeNmg21" Label="Activation room in ruin" Events="activationRuin"
+                ToolTip="Split when you come to the mech tower activation room in the present"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_arPortalEnter" Label="Enter Activation room Portal" Events="arPortalEnter"
+                ToolTip="Split when you enter the portal in Activation room"
+            />
+            <Setting
+                Id="TeNmg_arPortal" Label="Activation room (Portal)" Events="arPortal"
+                ToolTip="Split when you entered the Activation Room portal"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_arPortalExit" Label="Exit Activation room Portal" Events="arPortalExit"
+                ToolTip="Split when you exit the portal in Activation room"
+            />
+            <Setting
+                Id="TeNmg22" Label="Activation room restored" Events="activationRestore"
+                ToolTip="Split when you come to the mech tower activation room in the past"
+            />
+            <Setting
+                Id="TeNmg23" Label="(7) Mechanical tower LU" Events="LUMechTower"
+                ToolTip="Split when you acquire the life upgrade in mechanical tower"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg24" Label="The death of a sand wraith (central hall)" Events="sandWraithDeathV1"
+                ToolTip="Split in central hall next to the fountain after you've activated both towers"
+            />
+            <Setting
+                Id="TeNmg25" Label="The death of a sand wraith v2 (central hall)" Events="sandWraithDeathV2"
+                ToolTip="Alternate split located deeper into the corridor so you can't hit it early when jumping down"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg26" Label="Death of the empress" Events="kaileenaFirst"
+                ToolTip="Split when you kill Kaileena in the throne room (34-&gt;38)"
+                State="true"
+            />
+            <Setting
+                Id="TeNmgTomb" Label="Enter the tomb after cutscene" Events="Tomb"
+                ToolTip="Split when you enter the tomb"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg27" Label="Exit the tomb" Events="exitTomb"
+                ToolTip="Split when you leave the tomb"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_prPortalEnter" Label="Enter Prison Portal" Events="prPortalEnter"
+                ToolTip="Split when you enter the portal in Prison"
+            />
+            <Setting
+                Id="TeNmg_prPortal" Label="Prison Portal (Portal)" Events="prPortal"
+                ToolTip="Split when you entered the Prison portal"
+            />
+            <Setting
+                Id="TeNmg_prPortalExit" Label="Exit Prison Portal" Events="prPortalExit"
+                ToolTip="Split when you exit the portal in Prison"
+            />
+            <Setting
+                Id="TeNmg28" Label="Scorpion sword" Events="scorpionSword"
+                ToolTip="Split when you get the scorpion sword"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg29" Label="(8) Prison LU" Events="LUPrison"
+                ToolTip="Split when you acquire the life upgrade in prison"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg30" Label="Library" Events="libraryV1"
+                ToolTip="Split on the library opening cutscene"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg31" Label="Library v2" Events="libraryV2"
+                ToolTip="Split when you move into the library (after the opening cutscene)"
+            />
+            <Setting
+                Id="TeNmg_LibraryV3" Label="Library v3" Events="libraryV3"
+                ToolTip="Split when you move into the library (An alternative to the cutscene)"
+            />
+            <Setting
+                Id="TeNmg32" Label="(9) Library LU" Events="LULibrary"
+                ToolTip="Split when you acquire the life upgrade in library"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg33" Label="Hourglass revisited" Events="hourglassRevisit"
+                ToolTip="Split when you come back to the hourglass chamber after you've killed Kaileena"
+            />
+            <Setting
+                Id="TeNmg34" Label="Water sword" Events="WaterSword"
+                ToolTip="Split when you get the water sword"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_trPortalEnter" Label="Enter Throne Room Portal" Events="trPortalEnter"
+                ToolTip="Split when you enter the cutscene after breaking Throne Room wall"
+            />
+            <Setting
+                Id="TeNmg_trPortal" Label="Throne Room (Portal)" Events="trPortal"
+                ToolTip="Split when you entered the Throne Room portal"
+            />
+            <Setting
+                Id="TeNmg_trPortalExit" Label="Exit Throne Room Portal" Events="trPortalExit"
+                ToolTip="Split when you exit the portal in Throne Room"
+            />
+            <Setting
+                Id="TeNmg35" Label="The mask of the wraith" Events="maskOn"
+                ToolTip="Split when you get to the mask"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg_scPortalEnter" Label="Enter Sacred Caves Portal" Events="scPortalEnter"
+                ToolTip="Split when you enter the portal in Sacred Caves"
+            />
+            <Setting
+                Id="TeNmg_scPortal" Label="Sacred Caves (Portal)" Events="scPortal"
+                ToolTip="Split when you entered the Secret Caves portal"
+            />
+            <Setting
+                Id="TeNmg_scPortalExit" Label="Exit Sacred Caves Portal" Events="scPortalExit"
+                ToolTip="Split when you exit the portal in Sacred Caves"
+            />
+            <Setting
+                Id="TeNmg36" Label="Sand griffin" Events="griffinV1"
+                ToolTip="Split when you kill the griffin"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg37" Label="Sand griffin v2" Events="griffinV2"
+                ToolTip="Split when you jump to the platform after you've killed the griffin"
+            />
+            <Setting
+                Id="TeNmg_ugPortalEnter" Label="Enter Upper Garden Portal" Events="ugPortalEnter"
+                ToolTip="Split when you enter the portal in Upper Garden"
+            />
+            <Setting
+                Id="TeNmg_ugPortal" Label="Upper Garden (Portal)" Events="ugPortal"
+                ToolTip="Split when you entered the Garden Upper Portal"
+            />
+            <Setting
+                Id="TeNmg_ugPortalExit" Label="Exit Upper Garden Portal" Events="ugPortalExit"
+                ToolTip="Split when you exit the portal in Upper Garden"
+            />
+            <Setting
+                Id="TeNmg38" Label="Mirrored fates" Events="mirroredFates"
+                ToolTip="Split on the sacrificial altar cutscene (sand wraith pov)"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg39" Label="A favor unknown" Events="favorUnknown"
+                ToolTip="Split on the cutscene where the sand wraith saves the prince by throwing an axe (sand wraith pov)"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg40" Label="Library revisited" Events="libraryRevisit"
+                ToolTip="Split when you enter the library"
+                State="true"
+            />
+            <Setting
+                Id="TeNmgCave" Label="Mystic Caves" Events="mysticcaves"
+                ToolTip="Split when you enter mystic caves"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg41" Label="Light sword" Events="banana"
+                ToolTip="Split when you pick up the light sword in mystic caves"
+                State="true"
+            />
+            <Setting
+                Id="TeNmgMechTWCave" Label="Mechanical tower (Mystic Caves)" Events="mechtowercave"
+                ToolTip="Split upon entering the Mechanical Tower from the cave entrance"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg42" Label="The death of a prince" Events="maskOff"
+                ToolTip="Split on the cutscene where you take the mask off"
+                State="true"
+            />
+            <Setting
+                Id="TeNmgKaileenaPresent" Label="Kaileena in present" Events="kaileenaPresent"
+                ToolTip="Split as you enter the portal after forcing Kaileena through"
+                State="true"
+            />
+            <Setting
+                Id="TeNmg43" Label="Dahaka" Events="Dahaka"
+                ToolTip="Split when you defeat Dahaka"
+                State="true"
+            />
+        </Setting>
+    </Settings>
+    <Events>
+        <Event
+            Type="Start" Id="Start"
+            MapId="1292342859"
+            PrevCutscene="1" Cutscene="2"
+        />
+        <Event
+            Type="Reset" Id="Reset"
+            MapId="1292342859"
+            PrevMapId="234881388"
+        />
+        <Event
+            Type="Split" Id="spPortalEnter"
+            XMin="95.5" XMax="97.5" YMin="-107" YMax="-106" ZMin="413.8" ZMax="414.2"
+        />
+        <Event
+            Type="Split" Id="spPortalExit"
+            XMin="95.5" XMax="97.5" YMin="-107" YMax="-106" ZMin="113.8" ZMax="114.2"
+        />
+        <Event
+            Type="Split" Id="mpPortalEnter"
+            XMin="-211" XMax="-209" YMin="139" YMax="141" ZMin="440.8" ZMax="441.2"
+        />
+        <Event
+            Type="Split" Id="mpPortalExit"
+            XMin="-211" XMax="-209" YMin="139" YMax="141" ZMin="140.8" ZMax="141.2"
+        />
+        <Event
+            Type="Split" Id="arPortalEnter"
+            XMin="-172" XMax="-170" YMin="188" YMax="189" ZMin="181.8" ZMax="182.2"
+        />
+        <Event
+            Type="Split" Id="arPortalExit"
+            XMin="-172" XMax="-170" YMin="188" YMax="189" ZMin="481.8" ZMax="482.2"
+        />
+        <Event
+            Type="Split" Id="Tomb"
+            XMin="-94" XMax="-93.5" YMin="-193" YMax="-185" ZMin="18" ZMax="18.1"
+            StoryValue="39"
+        />
+        <Event
+            Type="Split" Id="prPortalEnter"
+            XMin="-71" XMax="-69" YMin="-117" YMax="-115" ZMin="19.8" ZMax="20.2"
+        />
+        <Event
+            Type="Split" Id="prPortalExit"
+            XMin="-71" XMax="-69" YMin="-117" YMax="-115" ZMin="319.8" ZMax="320.2"
+        />
+        <Event
+            Type="Split" Id="trPortalExit"
+            XMin="-53.5" XMax="-51.5" YMin="113" YMax="114" ZMin="117.8" ZMax="118.2"
+        />
+        <Event
+            Type="Split" Id="scPortalEnter"
+            XMin="-72" XMax="-70" YMin="273" YMax="274" ZMin="132.8" ZMax="133.2"
+        />
+        <Event
+            Type="Split" Id="scPortalExit"
+            XMin="-72" XMax="-70" YMin="273" YMax="274" ZMin="432.8" ZMax="433.2"
+        />
+        <Event
+            Type="Split" Id="ugPortalEnter"
+            XMin="78" XMax="80" YMin="107" YMax="108" ZMin="412.3" ZMax="412.7"
+        />
+        <Event
+            Type="Split" Id="ugPortalExit"
+            XMin="78" XMax="80" YMin="107" YMax="108" ZMin="112.3" ZMax="112.7"
+        />
+        <Event
+            Type="Split" Id="mechtowercave"
+            MapId="67111336" XMin="-218" XMax="-216" YMin="0.4" YMax="4" ZMin="445" ZMax="446"
+            StoryValue="61"
+        />
+        <Event
+            Type="Split" Id="boat"
+            MapId="67109218"
+            PrevCutscene="0" Cutscene="1" BossHealth="0"
+        />
+        <Event
+            Type="Split" Id="kaileena"
+            MapId="989966866"
+            PrevCutscene="0" Cutscene="1" BossHealth="0"
+        />
+        <Event
+            Type="Split" Id="shahdee"
+            MapId="1006801609"
+            PrevCutscene="0" Cutscene="1" BossHealth="0"
+        />
+        <Event
+            Type="Split" Id="rng59"
+            XMin="-173" XMax="-163" YMin="-180" YMax="-170" ZMin="353" ZMax="363"
+            PrevStoryValue_Not="59" StoryValue="59"
+        />
+        <Event
+            Type="Split" Id="rng63"
+            XMin="-170" XMax="-160" YMin="-32" YMax="-22" ZMin="435" ZMax="445"
+            PrevStoryValue_Not="63" StoryValue="63"
+        />
+        <Event
+            Type="Split" Id="kaileenaFirst"
+            MapId="1006704431"
+            PrevStoryValue_Not="38" StoryValue="38"
+        />
+        <Event
+            Type="Split" Id="banana"
+            MapId="587202754, 587203393"
+            PrevSecondaryWeapon_Not="50" SecondaryWeapon="50"
+        />
+        <Event
+            Type="Split" Id="foundryFountain"
+            XMin="-173" XMax="-163" YMin="-180" YMax="-170" ZMin="353" ZMax="363"
+            StoryValue="58, 59" PrevPrinceState_Not="11" PrinceState="11"
+        />
+        <Event
+            Type="Split" Id="hourglassRevisit"
+            MapId="1006704429"
+            PrevMapId="1006704427" StoryValue="45"
+        />
+        <Event
+            Type="Split" Id="trPortalEnter"
+            MapId="-1509855113"
+            PrevMapId="1006704431" StoryValue="45"
+        />
+        <Event
+            Type="Split" Id="trPortal"
+            MapId="285233488"
+            PrevMapId="-1509855113" StoryValue="45"
+        />
+        <Event
+            Type="Split" Id="mysticcaves"
+            MapId="1006801523"
+            PrevMapId="67116810" StoryValue="60"
+        />
+        <Event
+            Type="Split" Id="kaileenaPresent"
+            MapId="285233488"
+            PrevMapId="-1509855113" StoryValue="66"
+        />
+        <Event
+            Type="Split" Id="ravenMan"
+            MapId="135462572"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="firstPortal"
+            MapId="285231807"
+            PrevCutscene="0" Cutscene="1" StoryValue="2"
+        />
+        <Event
+            Type="Split" Id="LUFortress"
+            MapId="135501679"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LUMechTower"
+            MapId="67145445"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LUCentralHall"
+            MapId="67144144"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="spiderSword"
+            MapId="135462576"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="chasingShahdee"
+            MapId="989860400"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="shahdeeFight"
+            MapId="285225353"
+            PrevCutscene="0" Cutscene="1" StoryValue="8"
+        />
+        <Event
+            Type="Split" Id="spPortal"
+            MapId="285235301"
+            PrevCutscene="0" Cutscene="1" StoryValue="8"
+        />
+        <Event
+            Type="Split" Id="princeStare"
+            MapId="989884886"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="EscapeDahaka01"
+            MapId="285231807"
+            PrevCutscene="0" Cutscene="1" StoryValue="10"
+        />
+        <Event
+            Type="Split" Id="serpentSword"
+            MapId="1006704429"
+            PrevCutscene="0" Cutscene="1" StoryValue="13"
+        />
+        <Event
+            Type="Split" Id="waterworks"
+            MapId="687877048"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="lionSword"
+            MapId="67112526"
+            PrevCutscene="0" Cutscene="1" StoryValue="21"
+        />
+        <Event
+            Type="Split" Id="mechElevator"
+            MapId="687876652"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="mechPortal"
+            MapId="285235400"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="activationRuin"
+            MapId="67145437"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="arPortal"
+            MapId="285235369"
+            PrevCutscene="0" Cutscene="1" StoryValue="18"
+        />
+        <Event
+            Type="Split" Id="activationRestore"
+            MapId="67145455"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="exitTomb"
+            MapId="135464247"
+            PrevCutscene="0" Cutscene="1" PosZ_Above="33"
+        />
+        <Event
+            Type="Split" Id="prPortal"
+            MapId="285235334"
+            PrevCutscene="0" Cutscene="1" StoryValue="40"
+        />
+        <Event
+            Type="Split" Id="maskOn"
+            MapId="285231214"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="scPortal"
+            MapId="285233531"
+            PrevCutscene="0" Cutscene="1" StoryValue="47"
+        />
+        <Event
+            Type="Split" Id="griffinV1"
+            MapId="285231574"
+            PrevCutscene="0" Cutscene="1" PosY_Below="195"
+        />
+        <Event
+            Type="Split" Id="ugPortal"
+            MapId="285235445"
+            PrevCutscene="0" Cutscene="1" StoryValue="50"
+        />
+        <Event
+            Type="Split" Id="mirroredFates"
+            MapId="1006801611"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="favorUnknown"
+            MapId="135501700"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="maskOff"
+            MapId="67112526"
+            PrevCutscene="0" Cutscene="1" StoryValue="64"
+        />
+        <Event
+            Type="Split" Id="Dahaka"
+            MapId="989966868"
+            PrevCutscene="0" Cutscene="1" PosY_Above="200"
+        />
+        <Event
+            Type="Split" Id="lastPortal"
+            MapId="-1509855113, 285233488"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LULibrary"
+            MapId="67144064, 67144084"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LUGarden"
+            MapId="1006690753, 1006690755"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LUShahdee"
+            MapId="285225347, 1006717295"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LU019"
+            MapId="989860398, 1006711848"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="gardenHall"
+            MapId="135495097, 135495099"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="libraryV1"
+            MapId="67116816, 67116821"
+            PrevCutscene="0" Cutscene="1"
+        />
+        <Event
+            Type="Split" Id="LUWaterworks"
+            MapId="687877046, 687877489"
+            PrevCutscene="0" Cutscene="1" PosX_Above="70"
+        />
+        <Event
+            Type="Split" Id="WaterSword"
+            MapId="1006704427, 1006704429"
+            PrevCutscene="0" Cutscene="1" PrevPosX_Above="-98"
+        />
+        <Event
+            Type="Split" Id="LUPrison"
+            MapId="135483948, 135516393, 16809649"
+            PrevCutscene="0" Cutscene="1" PosX_Above="-120"
+        />
+        <Event
+            Type="Split" Id="scorpionSword"
+            MapId="135483948, 135483950, 135505359, 135516393, 16809649"
+            PrevCutscene="0" Cutscene="1" PosX_Below="-164"
+        />
+        <Event
+            Type="Split" Id="theSecondTower"
+            MapId="687907863"
+            PrevPosZ_Below="402" PosZ_AtLeast="400" StoryValue="15"
+        />
+        <Event
+            Type="Split" Id="mechTower"
+            MapId="687876481"
+            PrevPosZ_Below="410" PosZ_AtLeast="410"
+        />
+        <Event
+            Type="Split" Id="sandWraithDeathV1"
+            MapId="67112526"
+            PrevPosY_Below="-13" PosY_AtLeast="-13" PosZ_Below="391" StoryValue="33"
+        />
+        <Event
+            Type="Split" Id="sandWraithDeathV2"
+            MapId="67112526"
+            PrevPosY_Below="-7" PosY_AtLeast="-9" StoryValue="33"
+        />
+        <Event
+            Type="Split" Id="libraryV2"
+            MapId="67116821"
+            PrevPosX_Below="-112" PosX_AtLeast="-112" StoryValue="42"
+        />
+        <Event
+            Type="Split" Id="libraryV3"
+            MapId="67116821"
+            StoryValue="42" PrevPosX_Below="-114" PosX_AtLeast="-115"
+        />
+        <Event
+            Type="Split" Id="griffinV2"
+            MapId="285231574"
+            PrevPosY_Above="166.5" PosY_AtMost="166.5"
+        />
+        <Event
+            Type="Split" Id="libraryRevisit"
+            MapId="67116821"
+            PrevPosX_Below="-112" PosX_AtLeast="-112" StoryValue="60"
+        />
+    </Events>
+</Game>
