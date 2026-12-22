@@ -71,20 +71,9 @@ startup
     #endregion
 
     #region Memory layout
-        // Game versions are told apart by the MD5 of the executable. The addresses are relative to the module base (GameAssembly.dll or UnityPlayer.dll).
-        const string Version110Md5 = "ca60d55448eceb43b01aca825185a619";
-        const int Version110SceneManager = 0x1F42158;          // UnityPlayer.dll
-        const int Version110RuntimeServiceLocator = 0x6721FC0; // GameAssembly.dll (type info)
-        const int Version110VariableListSaver = 0x677A008;     // GameAssembly.dll (type info)
-        const int Version110NogaiFlagIndex = 52;
-        const int Version110FinalBossFlagIndex = 53;
-
-        // 1.0.4 (MD5 cac15c68fb5a0fd4cbdc08def295afac) is also what any unknown version is treated as
-        const int Version104SceneManager = 0x1D1C188;
-        const int Version104RuntimeServiceLocator = 0x5669DF0;
-        const int Version104VariableListSaver = 0x566DB28;
-        const int Version104NogaiFlagIndex = 51;
-        const int Version104FinalBossFlagIndex = 52;
+        // Game versions are told apart by the build time in the executable's PE header
+        const int PeHeaderPointerOffset = 0x3C; // from the exe base: offset of the PE header
+        const int PeBuildTimeOffset = 0x8;      // from the PE header: build time (seconds since 1970)
 
         const int StaticsOffset = 0xB8;
         const int ActiveSceneOffset = 0x48;
@@ -242,16 +231,6 @@ startup
             return path;
         };
 
-        Func<string, string> GetMD5 = path =>
-        {
-            try {
-                using (System.Security.Cryptography.MD5 md5 = System.Security.Cryptography.MD5.Create())
-                using (FileStream s = File.OpenRead(path)) {
-                    return BitConverter.ToString(md5.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
-                }
-            } catch { return ""; }
-        };
-
         // Fixed pointers, built once the game version is known (see CreatePointers). DerefType.Bit64 is passed explicitly so that DeepPointer
         // doesn't have to query the process bitness each time. DeepPointer dereferences its base address first, and then every offset except the last one.
         DeepPointer activeSceneObjPtr = null;
@@ -348,28 +327,32 @@ startup
             IntPtr newGaBase = gaModule.BaseAddress;
             IntPtr newUpBase = upModule.BaseAddress;
 
-            string exePath = (mainModule != null && !string.IsNullOrEmpty(mainModule.FileName))
-                ? mainModule.FileName
-                : (game.MainModule != null ? game.MainModule.FileName : "");
-            string exeMd5 = !string.IsNullOrEmpty(exePath) ? GetMD5(exePath) : "";
+            // The exe records when it was built, which identifies the game version
+            IntPtr exeBase = mainModule != null ? mainModule.BaseAddress
+                : (game.MainModule != null ? game.MainModule.BaseAddress : IntPtr.Zero);
+            if (exeBase == IntPtr.Zero) return false;
+            int buildTime = ReadInt(exeBase + ReadInt(exeBase + PeHeaderPointerOffset) + PeBuildTimeOffset);
 
             string newVersion;
             int newSceneManagerRva, newRuntimeServiceLocatorRva, newVariableListSaverRva, newNogaiFlagIndex, newFinalBossFlagIndex;
-            if (exeMd5 == Version110Md5) {
+            switch (buildTime) {
+            case 1764936470:
                 newVersion = "1.1.0";
-                newSceneManagerRva = Version110SceneManager;
-                newRuntimeServiceLocatorRva = Version110RuntimeServiceLocator;
-                newVariableListSaverRva = Version110VariableListSaver;
-                newNogaiFlagIndex = Version110NogaiFlagIndex;
-                newFinalBossFlagIndex = Version110FinalBossFlagIndex;
-            }
-            else {
+                newSceneManagerRva = 0x1F42158;          // UnityPlayer.dll
+                newRuntimeServiceLocatorRva = 0x6721FC0; // GameAssembly.dll (type info)
+                newVariableListSaverRva = 0x677A008;     // GameAssembly.dll (type info)
+                newNogaiFlagIndex = 52;
+                newFinalBossFlagIndex = 53;
+                break;
+            case 1741147231:
+            default: // unknown versions are treated as 1.0.4
                 newVersion = "1.0.4";
-                newSceneManagerRva = Version104SceneManager;
-                newRuntimeServiceLocatorRva = Version104RuntimeServiceLocator;
-                newVariableListSaverRva = Version104VariableListSaver;
-                newNogaiFlagIndex = Version104NogaiFlagIndex;
-                newFinalBossFlagIndex = Version104FinalBossFlagIndex;
+                newSceneManagerRva = 0x1D1C188;
+                newRuntimeServiceLocatorRva = 0x5669DF0;
+                newVariableListSaverRva = 0x566DB28;
+                newNogaiFlagIndex = 51;
+                newFinalBossFlagIndex = 52;
+                break;
             }
 
             // RuntimeServiceLocator and VariableListSaver: TypeInfo -> statics -> instance
@@ -391,7 +374,7 @@ startup
             finalBossFlagIndex = newFinalBossFlagIndex;
             CreatePointers();
             ready = true;
-            Log("Successfully hooked [" + gameVersion + "] (MD5=" + exeMd5 + "): GameAssembly=0x" + gaBase.ToString("X") + ", UnityPlayer=0x" + upBase.ToString("X"));
+            Log("Successfully hooked [" + gameVersion + "] (build time " + buildTime + "): GameAssembly=0x" + gaBase.ToString("X") + ", UnityPlayer=0x" + upBase.ToString("X"));
             return true;
         };
     #endregion
@@ -506,8 +489,8 @@ startup
             finalBossKilled = prevFinalBossKilled = false;
             appSeed = 0;
             appSeedText = "0";
-            nogaiFlagIndex = Version104NogaiFlagIndex;
-            finalBossFlagIndex = Version104FinalBossFlagIndex;
+            nogaiFlagIndex = 51;
+            finalBossFlagIndex = 52;
             scenePathCache = "";
             sceneNameCache = "";
 

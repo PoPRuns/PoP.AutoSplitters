@@ -1106,14 +1106,14 @@ startup
             version = "Digital";
         else
         {
-            string MD5Hash;
-            using (var md5 = System.Security.Cryptography.MD5.Create())
-                using (var s = File.Open(modules.First().FileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                    MD5Hash = md5.ComputeHash(s).Select(x => x.ToString("X2")).Aggregate((a, b) => a + b);
+            // The exe records when it was built, which identifies the game version
+            IntPtr moduleBase = modules.First().BaseAddress;
+            IntPtr header = moduleBase + game.ReadValue<int>(moduleBase + 0x3C);
+            int buildTime = game.ReadValue<int>(header + 8);
 
-            switch (MD5Hash)
+            switch (buildTime)
             {
-            case "445CC13490EC170E1C281E9357FF3E52": version = "DRM Free"; break;
+            case 1226516786: version = "DRM Free"; break;
             default: version = "Unknown"; break;
             }
         }
