@@ -1,49 +1,9 @@
 state("DeSmuME_0.9.9_x64")
 {
-    uint frameCount : 0x51D04A8;
-
-    byte mainMenu1  : 0x51DA974;
-    byte mainMenu2  : 0x51DA9A8;
-    byte mainMenu3  : 0x51DA9B8;
-    byte mainMenu4  : 0x5334F1C;
-    byte mainMenu5  : 0x5342E00;
-    byte mainMenu6  : 0x5365C46;
-    byte mainMenu7  : 0x54351A3;
-    byte mainMenu8  : 0x555483B;
-    byte mainMenu9  : 0x55954FF;
-    byte mainMenu10 : 0x55AF9AF;
-    byte mainMenu11 : 0x7268F6C;
-
-    byte boss1_1    : 0x552F8E1;
-    byte boss1_2    : 0x55303A4;
-    byte boss1_3    : 0x553049C;
-    byte boss1_4    : 0x5536485;
-
-    byte boss2_2    : 0x553754D;
-    byte boss2_4    : 0x5552054;
-    byte boss2_8    : 0x5552244;
-    byte boss2_10   : 0x555233C;
-    byte boss2_12   : 0x5552434;
-
-    byte boss2Alt1  : 0x553757D;
-    byte boss2Alt2  : 0x5552084;
-    byte boss2Alt3  : 0x5552114;
-    byte boss2Alt4  : 0x555217C;
-
-    byte boss3_1    : 0x55533D9;
-    byte boss3_2    : 0x555AB6C;
-    byte boss3_3    : 0x555B3BC;
-    byte boss3_4    : 0x555B424;
-
-    byte boss3Alt1  : 0x55533AC;
-    byte boss3Alt2  : 0x5553441;
-    byte boss3Alt3  : 0x555463C;
-    byte boss3Alt4  : 0x55546CC;
-
-    byte boss4_1    : 0x51DAB58;
-    byte boss4_2    : 0x51DAB59;
-    byte boss4_3    : 0x51DAC68;
-    byte boss4_4    : 0x542F6EB;
+    uint frameCount : 0x51D04A8; // Emulator frame counter
+    uint mapPathPtr : 0x5325E20; // Path of the current map (NDS 0x02149970), as an emulated NDS address
+    byte mapLoaded  : 0x531EE14; // Display enabled (NDS 0x02142964): 0 while loading a map, 1 once it is running
+    ulong progress  : 0x5325B76; // Level completion record (NDS 0x021496C6): 16 bits for each of the 4 zones
 }
 
 startup
@@ -52,11 +12,21 @@ startup
     refreshRate = 120;
     vars.PlatformFrameRate = 59.82609828808082;
 
-    vars.oldInMainMenu = false;
-    vars.currentInMainMenu = false;
+    vars.oldMap = "";
+    vars.currentMap = "";
 
-    vars.oldInGame = false;
-    vars.currentInGame = false;
+    // Mask for the bits of progress that only change when a level is finished, not when it is quit
+    vars.progressMask = 0x87FF87FF87FF87FFUL;
+    vars.progressOnEntry = 0UL;
+    vars.finishedLevel = false;
+
+    // start_map = main menu, map_zX_mm = hub, marchand = shop, anything else is a level
+    vars.isLevel = (Func<string, bool>)(map => { return
+        map != "" &&
+        map != "start_map" &&
+        map != "marchand" &&
+        !map.EndsWith("_mm");
+    });
 
     if (timer.CurrentTimingMethod != TimingMethod.GameTime) {
         DialogResult mbox = MessageBox.Show(timer.Form,
@@ -72,96 +42,46 @@ startup
 
 init
 {
-    vars.isInStandardLevel = (Func<bool>)(() => { return
-        current.mainMenu4 == 0 &&
-        current.mainMenu11 == 0;
-    });
+    vars.oldMap = "";
+    vars.currentMap = "";
+    vars.finishedLevel = false;
 
-    vars.isInHorseLevel = (Func<bool>)(() => { return
-        current.mainMenu3 == 0 &&
-        current.mainMenu4 == 1 &&
-        current.mainMenu9 == 0 &&
-        current.mainMenu10 == 0 &&
-        current.mainMenu11 == 0;
-    });
+    IntPtr mainRam = modules.First().BaseAddress + 0x51DC4B0;
 
-    vars.isInBoss1Level = (Func<bool>)(() => { return
-        current.boss1_1 == 1 &&
-        current.boss1_2 == 1 &&
-        current.boss1_3 == 1 &&
-        current.boss1_4 == 1;
-    });
+    vars.readMap = (Func<uint, string>)(mapPathPtr => {
+        IntPtr pathObject = mainRam + (int)(mapPathPtr & 0x3FFFFF);
+        int length = memory.ReadValue<int>(pathObject + 0x4);
+        if (length <= 0 || length > 64) return "";
 
-    vars.isInBoss2Level = (Func<bool>)(() => { return
-        (
-            current.boss2_2 == 1 &&
-            current.boss2_4 == 1 &&
-            current.boss2_8 == 1 &&
-            current.boss2_10 == 1 &&
-            current.boss2_12 == 1
-        ) ||
-        (
-            current.boss2Alt1 == 1 &&
-            current.boss2Alt2 == 1 &&
-            current.boss2Alt3 == 1 &&
-            current.boss2Alt4 == 1
-        );
-    });
-
-    vars.isInBoss3Level = (Func<bool>)(() => { return
-        (
-            current.boss3_1 == 1 &&
-            current.boss3_2 == 1 &&
-            current.boss3_3 == 1 &&
-            current.boss3_4 == 1
-        ) ||
-        (
-            current.boss3Alt1 == 1 &&
-            current.boss3Alt2 == 1 &&
-            current.boss3Alt3 == 1 &&
-            current.boss3Alt4 == 1
-        );
-    });
-
-    vars.isInBoss4Level = (Func<bool>)(() => { return
-        current.boss4_1 == 1 &&
-        current.boss4_2 == 1 &&
-        current.boss4_3 == 1 &&
-        current.boss4_4 == 1;
+        string path = memory.ReadString(pathObject + 0x10, ReadStringType.ASCII, length) ?? "";
+        return path.StartsWith("./3d/level/") ? path.Split('/').Last().ToLower() : "";
     });
 }
 
-update {
-    vars.oldInMainMenu = vars.currentInMainMenu;
-    vars.oldInGame = vars.currentInGame;
+update
+{
+    vars.oldMap = vars.currentMap;
+    vars.finishedLevel = false;
 
-    vars.currentInMainMenu =
-        current.frameCount > 300 &&
-        current.mainMenu1 == 1 &&
-        current.mainMenu2 == 1 &&
-        current.mainMenu3 == 1 &&
-        current.mainMenu4 == 1 &&
-        current.mainMenu5 == 1 &&
-        current.mainMenu6 == 1 &&
-        current.mainMenu7 == 1 &&
-        current.mainMenu8 == 1 &&
-        current.mainMenu9 == 1 &&
-        current.mainMenu10 == 1 &&
-        current.mainMenu11 == 1;
-
-    vars.currentInGame =
-        current.frameCount > 300 && (
-        vars.isInStandardLevel() ||
-        vars.isInHorseLevel() ||
-        vars.isInBoss1Level() ||
-        vars.isInBoss2Level() ||
-        vars.isInBoss3Level() ||
-        vars.isInBoss4Level());
+    if (current.frameCount <= 300) {
+        vars.oldMap = "";
+        vars.currentMap = "";
+    }
+    else if (current.mapLoaded == 0 || vars.currentMap == "") {
+        string map = vars.readMap(current.mapPathPtr);
+        if (map != "" && map != vars.currentMap) {
+            ulong progress = current.progress & vars.progressMask;
+            vars.finishedLevel = vars.isLevel(vars.oldMap) && progress != vars.progressOnEntry;
+            vars.progressOnEntry = progress;
+            vars.currentMap = map;
+        }
+    }
 }
 
 start
 {
-    return (!vars.oldInGame && vars.currentInGame);
+    return vars.oldMap != "" && vars.isLevel(vars.currentMap) &&
+        old.mapLoaded == 0 && current.mapLoaded == 1;
 }
 
 onStart
@@ -184,8 +104,5 @@ gameTime
 
 split
 {
-    bool levelExitSplitCondition = vars.oldInGame && !vars.currentInGame;
-    bool mainMenuExitSplitCondition = vars.oldInMainMenu && !vars.currentInMainMenu;
-    bool splitCondition = current.frameCount > 0 && (levelExitSplitCondition || mainMenuExitSplitCondition);
-    return splitCondition;
+    return vars.finishedLevel;
 }
