@@ -8,11 +8,11 @@ startup
     // ================================================== GAME MEMORY ==================================================
     // =================================================================================================================
 
-    uint FrameCount = 0,   PrevFrameCount = 0;   bool FrameCountExists = false,   PrevFrameCountExists = false;   // Emulator frame counter
-    byte RenderActive = 0, PrevRenderActive = 0; bool RenderActiveExists = false, PrevRenderActiveExists = false; // Master render active flag (NDS 0x02128984): 1 in gameplay, 0 during loading/blackout
-    byte SceneState = 0,   PrevSceneState = 0;   bool SceneStateExists = false,   PrevSceneStateExists = false;   // SceneManager.SceneState (NDS 0x023DEFB4): 255 at ubi, 24 at profile, 0 at loads, 1 at gameplay
-    ushort LoaderBusy = 0, PrevLoaderBusy = 0;   bool LoaderBusyExists = false,   PrevLoaderBusyExists = false;   // ResourceLoaderTask Streaming Busy Flag (NDS 0x023DEB90): 1 at loads, 0 when idle
-    ushort BossHp = 0,     PrevBossHp = 0;       bool BossHpExists = false,       PrevBossHpExists = false;       // Boss health gauge (NDS 0x023CECC4): valid in Level 6-3
+    uint FrameCount = 0, PrevFrameCount = 0;     // Emulator frame counter
+    byte RenderActive = 0, PrevRenderActive = 0; // Master render active flag (NDS 0x02128984): 1 in gameplay, 0 during loading/blackout
+    byte SceneState = 0, PrevSceneState = 0;     // SceneManager.SceneState (NDS 0x023DEFB4): 255 at ubi, 24 at profile, 0 at loads, 1 at gameplay
+    ushort LoaderBusy = 0, PrevLoaderBusy = 0;   // ResourceLoaderTask Streaming Busy Flag (NDS 0x023DEB90): 1 at loads, 0 when idle
+    ushort BossHp = 0;                           // Boss health gauge (NDS 0x023CECC4): valid in Level 6-3
 
     DeepPointer FrameCountPtr = null;
     DeepPointer RenderActivePtr = null;
@@ -34,17 +34,16 @@ startup
 
     Action UpdateMemory = () =>
     {
-        PrevFrameCount   = FrameCount;   PrevFrameCountExists   = FrameCountExists;
-        PrevRenderActive = RenderActive; PrevRenderActiveExists = RenderActiveExists;
-        PrevSceneState   = SceneState;   PrevSceneStateExists   = SceneStateExists;
-        PrevLoaderBusy   = LoaderBusy;   PrevLoaderBusyExists   = LoaderBusyExists;
-        PrevBossHp       = BossHp;       PrevBossHpExists       = BossHpExists;
+        PrevFrameCount   = FrameCount;
+        PrevRenderActive = RenderActive;
+        PrevSceneState   = SceneState;
+        PrevLoaderBusy   = LoaderBusy;
 
-        FrameCountExists   = FrameCountPtr  .Deref(game, out FrameCount);
-        RenderActiveExists = RenderActivePtr.Deref(game, out RenderActive);
-        SceneStateExists   = SceneStatePtr  .Deref(game, out SceneState);
-        LoaderBusyExists   = LoaderBusyPtr  .Deref(game, out LoaderBusy);
-        BossHpExists       = BossHpPtr      .Deref(game, out BossHp);
+        FrameCountPtr  .Deref(game, out FrameCount);
+        RenderActivePtr.Deref(game, out RenderActive);
+        SceneStatePtr  .Deref(game, out SceneState);
+        LoaderBusyPtr  .Deref(game, out LoaderBusy);
+        BossHpPtr      .Deref(game, out BossHp);
     };
 #endregion
 
@@ -54,13 +53,15 @@ startup
     // ================================================== TIMING METHOD ==================================================
     // ===================================================================================================================
 
-    if (timer.CurrentTimingMethod != TimingMethod.GameTime) {
+    if (timer.CurrentTimingMethod != TimingMethod.GameTime)
+    {
         DialogResult mbox = MessageBox.Show(timer.Form,
             "This game uses an in-game timer as the primary timing method.\nWould you like to switch to Game Time?",
             "LiveSplit | Prince of Persia: The Fallen King",
             MessageBoxButtons.YesNo);
 
-        if (mbox == DialogResult.Yes) {
+        if (mbox == DialogResult.Yes)
+        {
             timer.CurrentTimingMethod = TimingMethod.GameTime;
         }
     }
@@ -76,6 +77,7 @@ startup
     refreshRate = 120;
 
     const double PlatformFrameRate = 59.82609828808082;
+    const double FrameMs = 1000 / PlatformFrameRate;
     const int LastSplitIndex = 53;
 
     // The kinds of run, which decide the splitting logic
@@ -89,7 +91,8 @@ startup
     const string LastLevelIL = "6-3";
 
     // Mapping the number of levels in each world
-    Dictionary<int, int> numberOfLevels = new Dictionary<int, int> {
+    Dictionary<int, int> numberOfLevels = new Dictionary<int, int>
+    {
         {1, 6},
         {2, 10},
         {3, 10},
@@ -103,16 +106,20 @@ startup
 
     List<string> standardILs = new List<string>();
     List<string> worldEndILs = new List<string>();
-    foreach (KeyValuePair<int, int> mapping in numberOfLevels) {
+    foreach (KeyValuePair<int, int> mapping in numberOfLevels)
+    {
         // All levels except last level in each world and kidnap levels
-        for (int i = 1; i < mapping.Value; i++) {
+        for (int i = 1; i < mapping.Value; i++)
+        {
             string levelName = mapping.Key.ToString() + "-" + i.ToString();
-            if (!kidnapILs.Contains(levelName)) {
+            if (!kidnapILs.Contains(levelName))
+            {
                 standardILs.Add(levelName);
             }
         }
         // Last level in each world except the last world
-        if (mapping.Key != 6) {
+        if (mapping.Key != 6)
+        {
             worldEndILs.Add(mapping.Key.ToString() + "-" + mapping.Value.ToString());
         }
     }
@@ -171,24 +178,18 @@ startup
     // It can't change during a run, so this is done once at the start instead of on every cycle.
     Action UpdateLevelType = () =>
     {
+        levelType = FullGame;
         string[] categoryParts = timer.Run.GetExtendedCategoryName().Split(':');
 
-        if (categoryParts.Length > 1) {
+        if (categoryParts.Length > 1)
+        {
             // Get the relevant part of the string and remove "I" to handle 5-1 and 5-2
             string ilName = categoryParts[0].Replace("I", "").Trim();
 
-            if (standardILs.Contains(ilName)) {
-                levelType = StandardIL;
-            }
-            else if (kidnapILs.Contains(ilName)) {
-                levelType = KidnapIL;
-            }
-            else if (worldEndILs.Contains(ilName)) {
-                levelType = WorldEndIL;
-            }
-            else if (ilName == LastLevelIL) {
-                levelType = LastLevel;
-            }
+            if (standardILs.Contains(ilName)) levelType = StandardIL;
+            else if (kidnapILs.Contains(ilName)) levelType = KidnapIL;
+            else if (worldEndILs.Contains(ilName)) levelType = WorldEndIL;
+            else if (ilName == LastLevelIL) levelType = LastLevel;
         }
     };
 
@@ -219,10 +220,11 @@ startup
 
     Func<TimeSpan> GameTime = () =>
     {
-        if (FrameCount > PrevFrameCount) {
+        if (FrameCount > PrevFrameCount)
+        {
             framesPassed += FrameCount - PrevFrameCount;
         }
-        return TimeSpan.FromMilliseconds((1000 * framesPassed) / PlatformFrameRate);
+        return TimeSpan.FromMilliseconds(framesPassed * FrameMs);
     };
     vars.GameTime = GameTime;
 #endregion
@@ -237,12 +239,14 @@ startup
         bool currentCycleLoad = (RenderActive == 0 && SceneState == 0 && LoaderBusy == 1 && FrameCount > 0);
 
         // Setting up loadType to be alternate between true and false every time there's a loading screen
-        if (!oldCycleLoad && currentCycleLoad) {
+        if (!oldCycleLoad && currentCycleLoad)
+        {
             loadType = !loadType;
         }
 
         // If the load game screen is entered, loadType is reset (to prevent the alternation from being shifted)
-        if (PrevSceneState == 24 && SceneState != 24) {
+        if (PrevSceneState == 24 && SceneState != 24)
+        {
             loadType = false;
         }
 
@@ -250,13 +254,18 @@ startup
         // Split when exiting a level:
 
         // End of a standard or kidnap IL
-        if (levelType == StandardIL || (levelType == KidnapIL && timer.CurrentSplitIndex == 2)) {
-            if (!oldCycleLoad && currentCycleLoad) {
-                if (levelType == StandardIL) {
+        if (levelType == StandardIL || (levelType == KidnapIL && timer.CurrentSplitIndex == 2))
+        {
+            if (!oldCycleLoad && currentCycleLoad)
+            {
+                if (levelType == StandardIL)
+                {
                     return true;
                 }
-                else {
-                    if (loadType == true) {
+                else
+                {
+                    if (loadType == true)
+                    {
                         return true;
                     }
                 }
@@ -264,28 +273,35 @@ startup
         }
 
         // Full game or middle of kidnap IL
-        if (levelType == FullGame && timer.CurrentSplitIndex < LastSplitIndex || (levelType == KidnapIL && timer.CurrentSplitIndex < 2)) {
-            if (oldCycleLoad && !currentCycleLoad && loadType == true) {
+        if (levelType == FullGame && timer.CurrentSplitIndex < LastSplitIndex || (levelType == KidnapIL && timer.CurrentSplitIndex < 2))
+        {
+            if (oldCycleLoad && !currentCycleLoad && loadType == true)
+            {
                 return true;
             }
         }
 
         // World end IL
-        if (levelType == WorldEndIL) {
+        if (levelType == WorldEndIL)
+        {
             if (!(PrevRenderActive == 1 && PrevSceneState == 0) &&
-                (RenderActive == 1 && SceneState == 0)) {
+                (RenderActive == 1 && SceneState == 0))
+            {
                 return true;
             }
         }
 
         // Split when final boss dies in full game or IL (Level 6-3)
-        if (levelType == FullGame && timer.CurrentSplitIndex == LastSplitIndex || levelType == LastLevel) {
+        if (levelType == FullGame && timer.CurrentSplitIndex == LastSplitIndex || levelType == LastLevel)
+        {
             // Guard against heap buffer recycling outside the boss arena:
             // Boss gauge starts at 24 and decrements during active gameplay (SceneState == 1, RenderActive == 1)
-            if (SceneState == 1 && RenderActive == 1 && BossHp == 24) {
+            if (SceneState == 1 && RenderActive == 1 && BossHp == 24)
+            {
                 finalBoss = true;
             }
-            if (finalBoss == true && BossHp == 0) {
+            if (finalBoss == true && BossHp == 0)
+            {
                 return true;
             }
         }
