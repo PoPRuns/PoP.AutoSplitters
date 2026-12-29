@@ -15,61 +15,85 @@ startup
     // ================================================== GAME MEMORY ==================================================
     // =================================================================================================================
 
-    uint FrameCount = 0, PrevFrameCount = 0;       // Emulator frame counter
-    uint MapPathStrPtr = 0, PrevMapPathStrPtr = 0; // Path of the current map (NDS 0x02149970), as an emulated NDS address
-    byte MapLoaded = 0, PrevMapLoaded = 0;         // Display enabled (NDS 0x02142964): 0 while loading a map, 1 once it is running
-    byte Cutscene = 0, PrevCutscene = 0;           // Cutscene state (NDS 0x0214969C): 2 while a cutscene is playing
-    ulong Progress = 0, PrevProgress = 0;          // Level completion record (NDS 0x021496C6): 16 bits for each of the 4 zones
+    uint FrameCount = 0,   PrevFrameCount = 0;    bool FrameCountExists = false,    PrevFrameCountExists = false;
+    byte MapLoaded = 0,    PrevMapLoaded = 0;     bool MapLoadedExists = false,     PrevMapLoadedExists = false; // 0 while loading, 1 otherwise
+    byte Cutscene = 0,     PrevCutscene = 0;      bool CutsceneExists = false,      PrevCutsceneExists = false; // 2 in cutscene, 0 otherwise
+    ulong Progress = 0,    PrevProgress = 0;      bool ProgressExists = false,      PrevProgressExists = false; // 16 bits for each of the 4 zones
+    long MapPtr = 0,       PrevMapPtr = 0;        bool MapPtrExists = false,        PrevMapPtrExists = false;
+    int MapSlugLength = 0, PrevMapSlugLength = 0; bool MapSlugLengthExists = false, PrevMapSlugLengthExists = false; // only updates on MapPtr change
+    string MapSlug = null, PrevMapSlug = null;    bool MapSlugExists = false,       PrevMapSlugExists = false; // only updates on MapPtr change
 
-    IntPtr MainRam = IntPtr.Zero;
-    DeepPointer FrameCountPtr = null;
-    DeepPointer MapPathStrPtrPtr = null;
-    DeepPointer MapLoadedPtr = null;
-    DeepPointer CutscenePtr = null;
-    DeepPointer ProgressPtr = null;
+    long BasePtr = 0;
+    bool Is64Bit = false;
+
+    // we use long[] instead of DeepPointer because DeepPointer does not support 64-bit offsets which we need to dereference NDS pointers
+    long[] FrameCountDptr = null;
+    long[] MapLoadedDptr = null;
+    long[] CutsceneDptr = null;
+    long[] ProgressDptr = null;
+    long[] MapPtrDptr = null;
+    long[] MapSlugLengthDptr = null;
+    long[] MapSlugDptr = null;
 
     Action CreatePointers = () =>
     {
-        IntPtr moduleBase = game.MainModule.BaseAddress;
-        DeepPointer.DerefType derefType = game.Is64Bit() ? DeepPointer.DerefType.Bit64 : DeepPointer.DerefType.Bit32;
+        BasePtr = game.MainModule.BaseAddress.ToInt64();
+        Is64Bit = game.Is64Bit();
 
-        MainRam          = moduleBase + 0x51DC4B0;
-        FrameCountPtr    = new DeepPointer(moduleBase + 0x51D04A8, derefType);
-        MapPathStrPtrPtr = new DeepPointer(moduleBase + 0x5325E20, derefType);
-        MapLoadedPtr     = new DeepPointer(moduleBase + 0x531EE14, derefType);
-        CutscenePtr      = new DeepPointer(moduleBase + 0x5325B4C, derefType);
-        ProgressPtr      = new DeepPointer(moduleBase + 0x5325B76, derefType);
+        const ulong MainRam =  0x051DC4B0;
+        const ulong NdsDelta = 0x02000000;
+        const int NdsOffset = (int)(MainRam - NdsDelta); // 0x031DC4B0
+
+        FrameCountDptr    = new long[] { 0x51D04A8 };
+        MapLoadedDptr     = new long[] { 0x531EE14 };                             // NDS 0x02142964
+        CutsceneDptr      = new long[] { 0x5325B4C };                             // NDS 0x0214969C
+        ProgressDptr      = new long[] { 0x5325B76 };                             // NDS 0x021496C6
+        MapPtrDptr        = new long[] { 0x5325E20 };                             // NDS 0x02149970
+        MapSlugLengthDptr = new long[] { 0x5325E20, BasePtr + NdsOffset + 0x4 };  // NDS 0x02149970
+        MapSlugDptr       = new long[] { 0x5325E20, BasePtr + NdsOffset + 0x10 }; // NDS 0x02149970
+    };
+
+    Func<long[], IntPtr?> Deref = dptr =>
+    {
+        IntPtr ptr = new IntPtr(BasePtr);
+        for (int i = 0; i < dptr.Length - 1; i++)
+            if (!game.ReadPointer(new IntPtr(ptr.ToInt64() + dptr[i]), Is64Bit, out ptr) || ptr == IntPtr.Zero)
+                return null;
+        return new IntPtr(ptr.ToInt64() + dptr[dptr.Length - 1]);
     };
 
     Action UpdateMemory = () =>
     {
-        PrevFrameCount    = FrameCount;
-        PrevMapPathStrPtr = MapPathStrPtr;
-        PrevMapLoaded     = MapLoaded;
-        PrevCutscene      = Cutscene;
-        PrevProgress      = Progress;
+        PrevFrameCount    = FrameCount;    PrevFrameCountExists    = FrameCountExists;
+        PrevMapLoaded     = MapLoaded;     PrevMapLoadedExists     = MapLoadedExists;
+        PrevCutscene      = Cutscene;      PrevCutsceneExists      = CutsceneExists;
+        PrevProgress      = Progress;      PrevProgressExists      = ProgressExists;
+        PrevMapPtr        = MapPtr;        PrevMapPtrExists        = MapPtrExists;
+        PrevMapSlugLength = MapSlugLength; PrevMapSlugLengthExists = MapSlugLengthExists;
+        PrevMapSlug       = MapSlug;       PrevMapSlugExists       = MapSlugExists;
 
-        FrameCountPtr   .Deref(game, out FrameCount);
-        MapPathStrPtrPtr.Deref(game, out MapPathStrPtr);
-        MapLoadedPtr    .Deref(game, out MapLoaded);
-        CutscenePtr     .Deref(game, out Cutscene);
-        ProgressPtr     .Deref(game, out Progress);
+        IntPtr? ptr;
+        FrameCountExists    = (ptr = Deref(FrameCountDptr))    != null && game.ReadValue(ptr.Value, out FrameCount);
+        MapLoadedExists     = (ptr = Deref(MapLoadedDptr))     != null && game.ReadValue(ptr.Value, out MapLoaded);
+        CutsceneExists      = (ptr = Deref(CutsceneDptr))      != null && game.ReadValue(ptr.Value, out Cutscene);
+        ProgressExists      = (ptr = Deref(ProgressDptr))      != null && game.ReadValue(ptr.Value, out Progress);
+        MapPtrExists        = (ptr = Deref(MapPtrDptr))        != null && game.ReadValue(ptr.Value, out MapPtr);
+        if (MapPtr != PrevMapPtr)
+        {
+        MapSlugLengthExists = (ptr = Deref(MapSlugLengthDptr)) != null && game.ReadValue(ptr.Value, out MapSlugLength);
+        MapSlugExists       = (ptr = Deref(MapSlugDptr))       != null && game.ReadString(ptr.Value, ReadStringType.ASCII, MapSlugLength, out MapSlug);
+        print("Map entered: " + MapSlug);
+        }
     };
 
     Func<int> ReadMap = () =>
     {
-        IntPtr pathObject = MainRam + (int)(MapPathStrPtr & 0x3FFFFF);
-        int length = game.ReadValue<int>(pathObject + 0x4);
-        if (length <= 0 || length > 64) return MainMenu;
+        int lastSlashIndex = MapSlug.LastIndexOf('/');
+        if (lastSlashIndex < 0) return MainMenu;
+        string map = MapSlug.Substring(lastSlashIndex + 1);
 
-        string path = game.ReadString(pathObject + 0x10, ReadStringType.ASCII, length) ?? "";
-        if (!path.StartsWith("./3d/level/")) return MainMenu;
-
-        int lastSlashIndex = path.LastIndexOf('/');
-        string map = path.Substring(lastSlashIndex + 1);
         // start_map: main menu, marchand: shop, map_zX_mm: hub of zone X
         // Levels: map_zX_YY, map_zX_boss, map_zX_dsi, map_chariot_zX_...
-
         if (map == "start_map") return MainMenu;
         if (map == "marchand") return Shop;
         if (map.EndsWith("_mm")) return Hub;
