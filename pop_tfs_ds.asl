@@ -5,7 +5,7 @@ startup
     const int MainMenu = 0;
     const int Hub = 1;
     const int Shop = 2;
-    const int Level = 3; // Level and above are gameplay
+    const int Level = 3; // Level and onwards are gameplay
     const int Boss = 4;
     const int FinalBoss = 5;
 
@@ -15,11 +15,11 @@ startup
     // ================================================== GAME MEMORY ==================================================
     // =================================================================================================================
 
-    uint FrameCount = 0, PrevFrameCount = 0; // Emulator frame counter
-    uint MapPathStrPtr = 0;                  // Path of the current map (NDS 0x02149970), as an emulated NDS address
-    byte MapLoaded = 0, PrevMapLoaded = 0;   // Display enabled (NDS 0x02142964): 0 while loading a map, 1 once it is running
-    byte Cutscene = 0, PrevCutscene = 0;     // Cutscene state (NDS 0x0214969C): 2 while a cutscene is playing
-    ulong Progress = 0;                      // Level completion record (NDS 0x021496C6): 16 bits for each of the 4 zones
+    uint FrameCount = 0, PrevFrameCount = 0;       // Emulator frame counter
+    uint MapPathStrPtr = 0, PrevMapPathStrPtr = 0; // Path of the current map (NDS 0x02149970), as an emulated NDS address
+    byte MapLoaded = 0, PrevMapLoaded = 0;         // Display enabled (NDS 0x02142964): 0 while loading a map, 1 once it is running
+    byte Cutscene = 0, PrevCutscene = 0;           // Cutscene state (NDS 0x0214969C): 2 while a cutscene is playing
+    ulong Progress = 0, PrevProgress = 0;          // Level completion record (NDS 0x021496C6): 16 bits for each of the 4 zones
 
     IntPtr MainRam = IntPtr.Zero;
     DeepPointer FrameCountPtr = null;
@@ -43,9 +43,11 @@ startup
 
     Action UpdateMemory = () =>
     {
-        PrevFrameCount = FrameCount;
-        PrevMapLoaded  = MapLoaded;
-        PrevCutscene   = Cutscene;
+        PrevFrameCount    = FrameCount;
+        PrevMapPathStrPtr = MapPathStrPtr;
+        PrevMapLoaded     = MapLoaded;
+        PrevCutscene      = Cutscene;
+        PrevProgress      = Progress;
 
         FrameCountPtr   .Deref(game, out FrameCount);
         MapPathStrPtrPtr.Deref(game, out MapPathStrPtr);
