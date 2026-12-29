@@ -1,172 +1,281 @@
-state("DeSmuME_0.9.9_x64")
-{
-    uint frameCount : 0x51D04A8;
-
-    byte mainMenu1  : 0x51DA974;
-    byte mainMenu2  : 0x51DA9A8;
-    byte mainMenu3  : 0x51DA9B8;
-    byte mainMenu4  : 0x5334F1C;
-    byte mainMenu5  : 0x5342E00;
-    byte mainMenu6  : 0x5365C46;
-    byte mainMenu7  : 0x54351A3;
-    byte mainMenu8  : 0x555483B;
-    byte mainMenu9  : 0x55954FF;
-    byte mainMenu10 : 0x55AF9AF;
-    byte mainMenu11 : 0x7268F6C;
-
-    byte boss1_1    : 0x552F8E1;
-    byte boss1_2    : 0x55303A4;
-    byte boss1_3    : 0x553049C;
-    byte boss1_4    : 0x5536485;
-
-    byte boss2_2    : 0x553754D;
-    byte boss2_4    : 0x5552054;
-    byte boss2_8    : 0x5552244;
-    byte boss2_10   : 0x555233C;
-    byte boss2_12   : 0x5552434;
-
-    byte boss2Alt1  : 0x553757D;
-    byte boss2Alt2  : 0x5552084;
-    byte boss2Alt3  : 0x5552114;
-    byte boss2Alt4  : 0x555217C;
-
-    byte boss3_1    : 0x55533D9;
-    byte boss3_2    : 0x555AB6C;
-    byte boss3_3    : 0x555B3BC;
-    byte boss3_4    : 0x555B424;
-
-    byte boss3Alt1  : 0x55533AC;
-    byte boss3Alt2  : 0x5553441;
-    byte boss3Alt3  : 0x555463C;
-    byte boss3Alt4  : 0x55546CC;
-
-    byte boss4_1    : 0x51DAB58;
-    byte boss4_2    : 0x51DAB59;
-    byte boss4_3    : 0x51DAC68;
-    byte boss4_4    : 0x542F6EB;
-}
+state("DeSmuME_0.9.9_x64") { }
 
 startup
 {
-    vars.framesPassed = 0;
-    refreshRate = 120;
-    vars.PlatformFrameRate = 59.82609828808082;
+    const int UnknownMap = 0;
+    const int MainMenu = 1;
+    const int Hub = 2;
+    const int Shop = 3;
+    const int Level = 4; // Level and onwards are gameplay
+    const int Boss = 5;
+    const int FinalBoss = 6;
 
-    vars.oldInMainMenu = false;
-    vars.currentInMainMenu = false;
+    Func<int, string> GetMapString = map =>
+    {
+        switch (map)
+        {
+        case MainMenu:  return "MainMenu";
+        case Hub:       return "Hub";
+        case Shop:      return "Shop";
+        case Level:     return "Level";
+        case Boss:      return "Boss";
+        case FinalBoss: return "FinalBoss";
+        default:        return "UnknownMap";
+        }
+    };
 
-    vars.oldInGame = false;
-    vars.currentInGame = false;
+#region GAME MEMORY
 
-    if (timer.CurrentTimingMethod != TimingMethod.GameTime) {
+    // =================================================================================================================
+    // ================================================== GAME MEMORY ==================================================
+    // =================================================================================================================
+
+#region state variables
+
+    // ================================================== state variables ==================================================
+
+    // for each state, if the corresponding "Exists" variable is false, then it will either have a default value or the last valid value
+    uint FrameCount = 0,   PrevFrameCount = 0;    bool FrameCountExists = false,    PrevFrameCountExists = false;
+    byte NotLoading = 0,   PrevNotLoading = 0;    bool NotLoadingExists = false,    PrevNotLoadingExists = false; // 0 while loading, 1 otherwise
+    byte Cutscene = 0,     PrevCutscene = 0;      bool CutsceneExists = false,      PrevCutsceneExists = false; // 2 in cutscene, 0 otherwise
+    ulong Progress = 0,    PrevProgress = 0;      bool ProgressExists = false,      PrevProgressExists = false; // 16 bits for each of the 4 zones
+    long MapPtr = 0,       PrevMapPtr = 0;        bool MapPtrExists = false,        PrevMapPtrExists = false;
+    int MapSlugLength = 0, PrevMapSlugLength = 0; bool MapSlugLengthExists = false, PrevMapSlugLengthExists = false; // we only update this on MapPtr change
+    string MapSlug = null, PrevMapSlug = null;    bool MapSlugExists = false,       PrevMapSlugExists = false; // we only update this on MapPtr change
+#endregion
+
+#region functions
+
+    // ================================================== functions ==================================================
+
+    long BasePtr = 0;
+    bool Is64Bit = false;
+
+    // we use long[] instead of DeepPointer because DeepPointer does not support 64-bit offsets which we need to dereference NDS pointers
+    long[] FrameCountDptr = null;
+    long[] NotLoadingDptr = null;
+    long[] CutsceneDptr = null;
+    long[] ProgressDptr = null;
+    long[] MapPtrDptr = null;
+    long[] MapSlugLengthDptr = null;
+    long[] MapSlugDptr = null;
+
+    Action CreatePointers = () =>
+    {
+        BasePtr = game.MainModule.BaseAddress.ToInt64();
+        Is64Bit = game.Is64Bit();
+
+        const long MainRam =  0x051DC4B0;
+        const long NdsDelta = 0x02000000;
+        const long NdsOffset = (long)(MainRam - NdsDelta); // 0x031DC4B0
+
+        FrameCountDptr    = new long[] { 0x51D04A8 };
+        NotLoadingDptr    = new long[] { 0x531EE14 };                             // NDS 0x02142964
+        CutsceneDptr      = new long[] { 0x5325B4C };                             // NDS 0x0214969C
+        ProgressDptr      = new long[] { 0x5325B76 };                             // NDS 0x021496C6
+        MapPtrDptr        = new long[] { 0x5325E20 };                             // NDS 0x02149970
+        MapSlugLengthDptr = new long[] { 0x5325E20, BasePtr + NdsOffset + 0x4 };  // NDS 0x02149970
+        MapSlugDptr       = new long[] { 0x5325E20, BasePtr + NdsOffset + 0x10 }; // NDS 0x02149970
+    };
+
+    Func<long[], IntPtr?> Deref = dptr =>
+    {
+        IntPtr ptr = new IntPtr(BasePtr);
+        for (int i = 0; i < dptr.Length - 1; i++)
+            if (!game.ReadPointer(new IntPtr(ptr.ToInt64() + dptr[i]), Is64Bit, out ptr) || ptr == IntPtr.Zero)
+                return null;
+        return new IntPtr(ptr.ToInt64() + dptr[dptr.Length - 1]);
+    };
+
+    Action UpdateMemory = () =>
+    {
+        PrevFrameCount    = FrameCount;    PrevFrameCountExists    = FrameCountExists;
+        PrevNotLoading    = NotLoading;    PrevNotLoadingExists    = NotLoadingExists;
+        PrevCutscene      = Cutscene;      PrevCutsceneExists      = CutsceneExists;
+        PrevProgress      = Progress;      PrevProgressExists      = ProgressExists;
+        PrevMapPtr        = MapPtr;        PrevMapPtrExists        = MapPtrExists;
+        PrevMapSlugLength = MapSlugLength; PrevMapSlugLengthExists = MapSlugLengthExists;
+        PrevMapSlug       = MapSlug;       PrevMapSlugExists       = MapSlugExists;
+
+        IntPtr? ptr;
+        FrameCountExists    = (ptr = Deref(FrameCountDptr))    != null && game.ReadValue(ptr.Value, out FrameCount);
+        NotLoadingExists    = (ptr = Deref(NotLoadingDptr))    != null && game.ReadValue(ptr.Value, out NotLoading);
+        CutsceneExists      = (ptr = Deref(CutsceneDptr))      != null && game.ReadValue(ptr.Value, out Cutscene);
+        ProgressExists      = (ptr = Deref(ProgressDptr))      != null && game.ReadValue(ptr.Value, out Progress);
+        MapPtrExists        = (ptr = Deref(MapPtrDptr))        != null && game.ReadValue(ptr.Value, out MapPtr);
+        if (MapPtr != PrevMapPtr)
+        {
+        MapSlugLengthExists = (ptr = Deref(MapSlugLengthDptr)) != null && game.ReadValue(ptr.Value, out MapSlugLength);
+        MapSlugExists       = (ptr = Deref(MapSlugDptr))       != null && game.ReadString(ptr.Value, ReadStringType.ASCII, MapSlugLength, out MapSlug);
+        }
+    };
+#endregion
+#endregion
+
+#region STARTUP SCRIPT
+
+    // ====================================================================================================================
+    // ================================================== STARTUP SCRIPT ==================================================
+    // ====================================================================================================================
+
+    if (timer.CurrentTimingMethod != TimingMethod.GameTime)
+    {
         DialogResult mbox = MessageBox.Show(timer.Form,
         "This game uses an in-game timer as the primary timing method.\nWould you like to switch to Game Time?",
         "LiveSplit | Prince of Persia: The Forgotten Sands (DS)",
         MessageBoxButtons.YesNo);
 
-        if (mbox == DialogResult.Yes) {
+        if (mbox == DialogResult.Yes)
+        {
             timer.CurrentTimingMethod = TimingMethod.GameTime;
         }
     }
+
+    refreshRate = 120;
+
+    long FramesPassed = 0;
+    int CurrentMap = UnknownMap;
+    ulong ProgressOnEntry = 0;
+    bool FinishedLevel = false;
+
+    const ulong ProgressMask = 0x87FF87FF87FF87FFUL;
+
+    Action UpdateMap = () =>
+    {
+        if (MapSlug == null)
+        {
+            CurrentMap = UnknownMap;
+            goto Debug;
+        }
+        int lastSlashIndex = MapSlug.LastIndexOf('/');
+        if (lastSlashIndex < 0)
+        {
+            CurrentMap = UnknownMap;
+            goto Debug;
+        }
+        string map = MapSlug.Substring(lastSlashIndex + 1);
+
+        // start_map: main menu, marchand: shop, map_zX_mm: hub of zone X
+        // Levels: map_zX_YY, map_zX_boss, map_zX_dsi, map_chariot_zX_...
+        if (map == "start_map")         CurrentMap = MainMenu;
+        else if (map == "marchand")     CurrentMap = Shop;
+        else if (map.EndsWith("_mm"))   CurrentMap = Hub;
+        else if (map == "map_z4_boss")  CurrentMap = FinalBoss;
+        else if (map.EndsWith("_boss")) CurrentMap = Boss;
+        else                            CurrentMap = Level;
+    Debug:
+        print("Map entered: " + GetMapString(CurrentMap) + " (" + MapSlug + ")");
+    };
+#endregion
+
+#region RUNTIME ACTIONS
+
+    // =====================================================================================================================
+    // ================================================== RUNTIME ACTIONS ==================================================
+    // =====================================================================================================================
+
+#region init
+
+    // ================================================== init ==================================================
+
+    Action<Process> Init = newGame =>
+    {
+        game = newGame;
+        CreatePointers();
+    };
+    vars.Init = Init;
+#endregion
+
+#region update
+
+    // ================================================== update ==================================================
+
+    Func<bool> Update = () =>
+    {
+        UpdateMemory();
+        FinishedLevel = false;
+        ulong progress = Progress & ProgressMask;
+        if (PrevMapPtr != MapPtr)
+        {
+            FinishedLevel = CurrentMap == Level && progress != ProgressOnEntry;
+            ProgressOnEntry = progress;
+            UpdateMap();
+        }
+        else
+            FinishedLevel =
+                (CurrentMap == Boss && PrevNotLoading == 1 && PrevCutscene != 2 && Cutscene == 2) ||
+                (CurrentMap == FinalBoss && PrevNotLoading == 1 && NotLoading == 0 && progress != ProgressOnEntry);
+
+        return true;
+    };
+    vars.Update = Update;
+#endregion
+
+#region onStart
+
+    // ================================================== onStart ==================================================
+
+    Action OnStart = () => FramesPassed = 0;
+    vars.OnStart = OnStart;
+#endregion
+
+#region start
+
+    // ================================================== start ==================================================
+
+    Func<bool> Start = () => CurrentMap >= Level && PrevNotLoading == 0 && NotLoading == 1;
+    vars.Start = Start;
+#endregion
+
+#region gameTime
+
+    // ================================================== gameTime ==================================================
+
+    Func<TimeSpan> GameTime = () =>
+    {
+        const double PlatformFrameRate = 59.82609828808082;
+        const double FrameMs = 1000 / PlatformFrameRate;
+
+        if (FrameCount > PrevFrameCount)
+            FramesPassed += FrameCount - PrevFrameCount;
+        return TimeSpan.FromMilliseconds(FramesPassed * FrameMs);
+    };
+    vars.GameTime = GameTime;
+#endregion
+
+#region split
+
+    // ================================================== split ==================================================
+
+    Func<bool> Split = () => FinishedLevel;
+    vars.Split = Split;
+#endregion
+#endregion
+
+    // Force garbage collection now so that it doesn't cause a lag spike after the run starts
+    GC.Collect();
+
+    print("pop_tfs_ds.asl " + DateTime.Now.ToString());
 }
 
 init
 {
-    vars.isInStandardLevel = (Func<bool>)(() => { return
-        current.mainMenu4 == 0 &&
-        current.mainMenu11 == 0;
-    });
-
-    vars.isInHorseLevel = (Func<bool>)(() => { return
-        current.mainMenu3 == 0 &&
-        current.mainMenu4 == 1 &&
-        current.mainMenu9 == 0 &&
-        current.mainMenu10 == 0 &&
-        current.mainMenu11 == 0;
-    });
-
-    vars.isInBoss1Level = (Func<bool>)(() => { return
-        current.boss1_1 == 1 &&
-        current.boss1_2 == 1 &&
-        current.boss1_3 == 1 &&
-        current.boss1_4 == 1;
-    });
-
-    vars.isInBoss2Level = (Func<bool>)(() => { return
-        (
-            current.boss2_2 == 1 &&
-            current.boss2_4 == 1 &&
-            current.boss2_8 == 1 &&
-            current.boss2_10 == 1 &&
-            current.boss2_12 == 1
-        ) ||
-        (
-            current.boss2Alt1 == 1 &&
-            current.boss2Alt2 == 1 &&
-            current.boss2Alt3 == 1 &&
-            current.boss2Alt4 == 1
-        );
-    });
-
-    vars.isInBoss3Level = (Func<bool>)(() => { return
-        (
-            current.boss3_1 == 1 &&
-            current.boss3_2 == 1 &&
-            current.boss3_3 == 1 &&
-            current.boss3_4 == 1
-        ) ||
-        (
-            current.boss3Alt1 == 1 &&
-            current.boss3Alt2 == 1 &&
-            current.boss3Alt3 == 1 &&
-            current.boss3Alt4 == 1
-        );
-    });
-
-    vars.isInBoss4Level = (Func<bool>)(() => { return
-        current.boss4_1 == 1 &&
-        current.boss4_2 == 1 &&
-        current.boss4_3 == 1 &&
-        current.boss4_4 == 1;
-    });
+    vars.Init(game);
 }
 
-update {
-    vars.oldInMainMenu = vars.currentInMainMenu;
-    vars.oldInGame = vars.currentInGame;
-
-    vars.currentInMainMenu =
-        current.frameCount > 300 &&
-        current.mainMenu1 == 1 &&
-        current.mainMenu2 == 1 &&
-        current.mainMenu3 == 1 &&
-        current.mainMenu4 == 1 &&
-        current.mainMenu5 == 1 &&
-        current.mainMenu6 == 1 &&
-        current.mainMenu7 == 1 &&
-        current.mainMenu8 == 1 &&
-        current.mainMenu9 == 1 &&
-        current.mainMenu10 == 1 &&
-        current.mainMenu11 == 1;
-
-    vars.currentInGame =
-        current.frameCount > 300 && (
-        vars.isInStandardLevel() ||
-        vars.isInHorseLevel() ||
-        vars.isInBoss1Level() ||
-        vars.isInBoss2Level() ||
-        vars.isInBoss3Level() ||
-        vars.isInBoss4Level());
+update
+{
+    return vars.Update();
 }
 
 start
 {
-    return (!vars.oldInGame && vars.currentInGame);
+    return vars.Start();
 }
 
 onStart
 {
-    vars.framesPassed = 0;
+    vars.OnStart();
 }
 
 isLoading
@@ -176,16 +285,10 @@ isLoading
 
 gameTime
 {
-    if (current.frameCount > old.frameCount) {
-        vars.framesPassed += (current.frameCount - old.frameCount);
-    }
-    return TimeSpan.FromMilliseconds((1000 * vars.framesPassed) / vars.PlatformFrameRate);
+    return vars.GameTime();
 }
 
 split
 {
-    bool levelExitSplitCondition = vars.oldInGame && !vars.currentInGame;
-    bool mainMenuExitSplitCondition = vars.oldInMainMenu && !vars.currentInMainMenu;
-    bool splitCondition = current.frameCount > 0 && (levelExitSplitCondition || mainMenuExitSplitCondition);
-    return splitCondition;
+    return vars.Split();
 }

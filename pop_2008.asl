@@ -1,7 +1,5 @@
 state("PrinceOfPersia_Launcher", "Digital") { }
-
 state("Prince of Persia", "DRM Free") { }
-
 state("Prince of Persia", "Unknown") { }
 
 // Data structures:
